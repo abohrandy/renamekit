@@ -54,9 +54,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # PHP 7.4 and 8.0 are covered by the "integration-legacy" job below: wp-env builds those
+        # PHP images on Debian 11, whose package repository no longer serves some files.
         wp:
-          - { name: '6.4',    php: '7.4', core: 'https://wordpress.org/wordpress-6.4.zip' }
-          - { name: '6.6',    php: '8.0', core: 'https://wordpress.org/wordpress-6.6.zip' }
           - { name: '6.8',    php: '8.2', core: 'https://wordpress.org/wordpress-6.8.zip' }
           - { name: 'latest', php: '8.3', core: 'https://wordpress.org/latest.zip' }
     steps:
@@ -81,6 +81,67 @@ jobs:
       - name: Show debug log on failure
         if: failure()
         run: npx wp-env run cli cat wp-content/debug.log || true
+
+  integration-legacy:
+    name: WordPress ${{ matrix.wp }} / PHP ${{ matrix.php }} (native)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wp: '6.4', php: '7.4' }
+          - { wp: '6.6', php: '8.0' }
+    services:
+      db:
+        image: mariadb:10.6
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, gd, mbstring, zip
+          tools: composer
+      - run: composer install --no-interaction --no-progress
+      - name: Install WordPress and its test suite
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL "https://wordpress.org/wordpress-${{ matrix.wp }}.zip" -o wordpress.zip
+          unzip -q wordpress.zip
+          mkdir wpt && cd wpt
+          echo '{}' > composer.json
+          composer require --dev --no-interaction --no-progress --ignore-platform-reqs "wp-phpunit/wp-phpunit:${{ matrix.wp }}.*"
+          cat > "${{ runner.temp }}/wp-tests-config.php" <<'PHP'
+          <?php
+          define( 'ABSPATH', getenv( 'WP_CORE_DIR' ) . '/' );
+          define( 'DB_NAME', 'wordpress_test' );
+          define( 'DB_USER', 'root' );
+          define( 'DB_PASSWORD', 'root' );
+          define( 'DB_HOST', '127.0.0.1' );
+          define( 'DB_CHARSET', 'utf8' );
+          define( 'DB_COLLATE', '' );
+          define( 'WP_TESTS_DOMAIN', 'example.org' );
+          define( 'WP_TESTS_EMAIL', 'admin@example.org' );
+          define( 'WP_TESTS_TITLE', 'Test Blog' );
+          define( 'WP_PHP_BINARY', 'php' );
+          define( 'WPLANG', '' );
+          $table_prefix = 'wptests_';
+          PHP
+      - name: Run integration tests
+        env:
+          WP_CORE_DIR: ${{ runner.temp }}/wordpress
+          WP_TESTS_DIR: ${{ runner.temp }}/wpt/vendor/wp-phpunit/wp-phpunit
+          WP_PHPUNIT__TESTS_CONFIG: ${{ runner.temp }}/wp-tests-config.php
+        run: vendor/bin/phpunit -c phpunit.integration.xml.dist
 
   e2e:
     name: End-to-end (rename and undo over HTTP)
