@@ -1,5 +1,5 @@
 === RenameKit ===
-Contributors: reelastechnology
+Contributors: reelastechnologies
 Tags: media library, file names, rename, images, seo
 Requires at least: 6.4
 Tested up to: 7.1
