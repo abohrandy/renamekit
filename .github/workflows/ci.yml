@@ -82,6 +82,31 @@ jobs:
         if: failure()
         run: npx wp-env run cli cat wp-content/debug.log || true
 
+  e2e:
+    name: End-to-end (rename and undo over HTTP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: renamekit/package-lock.json
+      - run: composer install --no-interaction --no-progress
+      - run: npm ci
+      - run: npx wp-env start
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-report
+          path: renamekit/build/e2e-report.json
+          if-no-files-found: warn
+
   release:
     name: Build release and run Plugin Check
     runs-on: ubuntu-latest

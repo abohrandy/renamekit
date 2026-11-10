@@ -1,0 +1,251 @@
+<?php
+/**
+ * Missing alt-text report with inline editing (FR-5).
+ *
+ * @package RenameKit
+ */
+
+namespace RenameKit\Admin;
+
+/**
+ * Lists images without alt text, with filters, and saves edits through admin-ajax.
+ */
+final class AltTextReport {
+
+	const NONCE_ACTION = 'renamekit_alt';
+	const PER_PAGE     = 20;
+
+	/**
+	 * Register hooks.
+	 */
+	public function register(): void {
+		add_action( 'wp_ajax_renamekit_save_alt', array( $this, 'handle_ajax' ) );
+	}
+
+	/**
+	 * Load the inline-edit script on the report screen only.
+	 */
+	public function enqueue(): void {
+		wp_enqueue_script( 'renamekit-alt', plugins_url( 'assets/js/alt-report.js', RENAMEKIT_FILE ), array(), RENAMEKIT_VERSION, true );
+	}
+
+	/**
+	 * Save one edit. Modes: save, decorative, undecorate.
+	 */
+	public function handle_ajax(): void {
+		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
+
+		$id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
+		if ( $id < 1 || ! current_user_can( 'edit_post', $id ) || ! wp_attachment_is_image( $id ) ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot edit this image.', 'renamekit' ) ), 403 );
+		}
+
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'save';
+
+		if ( 'decorative' === $mode ) {
+			update_post_meta( $id, '_renamekit_decorative', '1' );
+			update_post_meta( $id, '_wp_attachment_image_alt', '' );
+			wp_send_json_success(
+				array(
+					'message' => __( 'Marked as decorative.', 'renamekit' ),
+					'remove'  => true,
+				)
+			);
+		}
+
+		if ( 'undecorate' === $mode ) {
+			delete_post_meta( $id, '_renamekit_decorative' );
+			wp_send_json_success(
+				array(
+					'message' => __( 'Back in the missing list.', 'renamekit' ),
+					'remove'  => true,
+				)
+			);
+		}
+
+		$alt = isset( $_POST['alt'] ) ? sanitize_text_field( wp_unslash( $_POST['alt'] ) ) : '';
+		if ( '' === trim( $alt ) ) {
+			wp_send_json_error( array( 'message' => __( 'Type some alt text first.', 'renamekit' ) ), 400 );
+		}
+
+		update_post_meta( $id, '_wp_attachment_image_alt', wp_slash( $alt ) );
+		delete_post_meta( $id, '_renamekit_decorative' );
+		wp_send_json_success(
+			array(
+				'message' => __( 'Saved.', 'renamekit' ),
+				'remove'  => true,
+			)
+		);
+	}
+
+	/**
+	 * Output the report.
+	 */
+	public function render(): void {
+		// Read-only filters in the query string; nothing is changed by this request.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$paged  = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
+		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$month  = isset( $_GET['m'] ) ? preg_replace( '/\D/', '', sanitize_text_field( wp_unslash( $_GET['m'] ) ) ) : '';
+		$show   = isset( $_GET['show'] ) && 'decorative' === sanitize_key( wp_unslash( $_GET['show'] ) ) ? 'decorative' : 'missing';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		$args = array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'post_mime_type' => 'image',
+			'posts_per_page' => self::PER_PAGE,
+			'paged'          => $paged,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			's'              => $search,
+		);
+		if ( 6 === strlen( (string) $month ) ) {
+			$args['year']     = (int) substr( (string) $month, 0, 4 );
+			$args['monthnum'] = (int) substr( (string) $month, 4, 2 );
+		}
+
+		// The report is the whole point of this screen; the meta query is paged and filtered above.
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+		if ( 'decorative' === $show ) {
+			$args['meta_query'] = array(
+				array(
+					'key'   => '_renamekit_decorative',
+					'value' => '1',
+				),
+			);
+		} else {
+			$args['meta_query'] = array(
+				'relation' => 'AND',
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_wp_attachment_image_alt',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => '_wp_attachment_image_alt',
+						'value'   => '',
+						'compare' => '=',
+					),
+				),
+				array(
+					'key'     => '_renamekit_decorative',
+					'compare' => 'NOT EXISTS',
+				),
+			);
+		}//end if
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+
+		$query = new \WP_Query( $args );
+		?>
+		<h2><?php esc_html_e( 'Images that need alt text', 'renamekit' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Alt text describes an image for people who cannot see it and for search engines. Mark purely decorative images so they are not listed.', 'renamekit' ); ?></p>
+
+		<form method="get" class="renamekit-filters">
+			<input type="hidden" name="page" value="renamekit" />
+			<input type="hidden" name="tab" value="alt" />
+			<select name="show">
+				<option value="missing" <?php selected( $show, 'missing' ); ?>><?php esc_html_e( 'Missing alt text', 'renamekit' ); ?></option>
+				<option value="decorative" <?php selected( $show, 'decorative' ); ?>><?php esc_html_e( 'Marked decorative', 'renamekit' ); ?></option>
+			</select>
+			<select name="m">
+				<option value=""><?php esc_html_e( 'All dates', 'renamekit' ); ?></option>
+				<?php foreach ( $this->months() as $value => $label ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) $month, (string) $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<input type="search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search file names', 'renamekit' ); ?>" />
+			<?php submit_button( __( 'Filter', 'renamekit' ), 'secondary', '', false ); ?>
+		</form>
+
+		<?php if ( ! $query->have_posts() ) : ?>
+			<p><strong><?php echo 'decorative' === $show ? esc_html__( 'No images are marked decorative.', 'renamekit' ) : esc_html__( 'Every image here has alt text. Nice work.', 'renamekit' ); ?></strong></p>
+			<?php
+			return;
+		endif;
+		?>
+
+		<p>
+			<?php
+			printf(
+				/* translators: %d: number of images */
+				esc_html( _n( '%d image', '%d images', (int) $query->found_posts, 'renamekit' ) ),
+				(int) $query->found_posts
+			);
+			?>
+		</p>
+
+		<table class="widefat striped renamekit-alt-table" data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>">
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'Image', 'renamekit' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'File', 'renamekit' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Alt text', 'renamekit' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Actions', 'renamekit' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php
+				foreach ( $query->posts as $attachment ) :
+					$id  = (int) $attachment->ID;
+					$alt = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+					?>
+					<tr data-id="<?php echo esc_attr( (string) $id ); ?>">
+						<td><?php echo wp_get_attachment_image( $id, array( 60, 60 ) ); ?></td>
+						<td>
+							<a href="<?php echo esc_url( (string) get_edit_post_link( $id ) ); ?>"><?php echo esc_html( wp_basename( (string) get_attached_file( $id ) ) ); ?></a>
+						</td>
+						<td>
+							<label class="screen-reader-text" for="renamekit-alt-<?php echo esc_attr( (string) $id ); ?>"><?php esc_html_e( 'Alt text', 'renamekit' ); ?></label>
+							<input type="text" class="large-text" id="renamekit-alt-<?php echo esc_attr( (string) $id ); ?>" value="<?php echo esc_attr( $alt ); ?>" <?php disabled( 'decorative' === $show ); ?> />
+						</td>
+						<td>
+							<?php if ( 'decorative' === $show ) : ?>
+								<button type="button" class="button" data-renamekit-action="undecorate"><?php esc_html_e( 'Needs alt text', 'renamekit' ); ?></button>
+							<?php else : ?>
+								<button type="button" class="button button-primary" data-renamekit-action="save"><?php esc_html_e( 'Save', 'renamekit' ); ?></button>
+								<button type="button" class="button" data-renamekit-action="decorative"><?php esc_html_e( 'Decorative', 'renamekit' ); ?></button>
+							<?php endif; ?>
+							<span class="renamekit-status" role="status" aria-live="polite"></span>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+
+		<?php
+		$links = paginate_links(
+			array(
+				'base'      => add_query_arg( 'paged', '%#%' ),
+				'format'    => '',
+				'current'   => $paged,
+				'total'     => (int) $query->max_num_pages,
+				'prev_text' => '&laquo;',
+				'next_text' => '&raquo;',
+			)
+		);
+		if ( $links ) {
+			echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( $links ) . '</div></div>';
+		}
+	}
+
+	/**
+	 * Months that have images, newest first.
+	 *
+	 * @return array<string,string> YYYYMM => label.
+	 */
+	private function months(): array {
+		global $wpdb;
+
+		// Static query without user input; result is a short list for a filter dropdown.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$rows = $wpdb->get_col( "SELECT DISTINCT DATE_FORMAT( post_date, '%Y%m' ) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%' ORDER BY post_date DESC LIMIT 36" );
+
+		$months = array();
+		foreach ( (array) $rows as $ym ) {
+			$months[ (string) $ym ] = wp_date( 'F Y', (int) strtotime( substr( (string) $ym, 0, 4 ) . '-' . substr( (string) $ym, 4, 2 ) . '-01' ) );
+		}
+		return $months;
+	}
+}

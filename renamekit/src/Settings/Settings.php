@@ -21,12 +21,13 @@ final class Settings {
 	 */
 	public static function defaults(): array {
 		return array(
-			'clean_on_upload' => true,
-			'strip_prefixes'  => true,
-			'prefixes'        => array( 'IMG_', 'DSC_', 'DSCN_', 'PXL_' ),
-			'pattern'         => '',
-			'max_length'      => 80,
-			'retention_days'  => 30,
+			'clean_on_upload'          => true,
+			'strip_prefixes'           => true,
+			'prefixes'                 => array( 'IMG_', 'DSC_', 'DSCN_', 'PXL_' ),
+			'pattern'                  => '',
+			'max_length'               => 80,
+			'retention_days'           => 30,
+			'delete_data_on_uninstall' => false,
 		);
 	}
 
@@ -51,7 +52,7 @@ final class Settings {
 		$defaults = self::defaults();
 		$out      = $defaults;
 
-		foreach ( array( 'clean_on_upload', 'strip_prefixes' ) as $flag ) {
+		foreach ( array( 'clean_on_upload', 'strip_prefixes', 'delete_data_on_uninstall' ) as $flag ) {
 			if ( array_key_exists( $flag, $input ) ) {
 				$out[ $flag ] = ! empty( $input[ $flag ] ) && '0' !== $input[ $flag ];
 			} elseif ( ! $is_stored ) {

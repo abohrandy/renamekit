@@ -10,3 +10,7 @@ parameters:
 	scanFiles:
 		- tests/phpstan-bootstrap.php
 	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		# WP-CLI is only present when running under wp-cli; its classes are not part of the WordPress stubs.
+		- '#unknown class WP_CLI#'
+		- '#Function WP_CLI\\Utils\\format_items not found#'

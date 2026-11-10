@@ -9,6 +9,7 @@
 		"test:integration": "wp-env run --env-cwd=wp-content/plugins/renamekit tests-cli vendor/bin/phpunit -c phpunit.integration.xml.dist",
 		"i18n": "wp-env run cli wp i18n make-pot wp-content/plugins/renamekit wp-content/plugins/renamekit/languages/renamekit.pot --slug=renamekit --domain=renamekit --exclude=vendor,node_modules,tests,build,scripts",
 		"build": "node scripts/build.mjs",
+		"e2e": "node scripts/e2e.mjs",
 		"plugin-check": "node scripts/plugin-check.mjs"
 	},
 	"devDependencies": {

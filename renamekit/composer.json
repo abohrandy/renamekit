@@ -1,4 +1,4 @@
-{
+﻿{
 	"name": "reelas/renamekit",
 	"description": "Media renamer and AI alt-text for WordPress.",
 	"type": "wordpress-plugin",
@@ -29,7 +29,7 @@
 		"test": "phpunit",
 		"lint": "phpcs",
 		"fix": "phpcbf",
-		"stan": "phpstan analyse --no-progress --memory-limit=512M"
+		"stan": "phpstan analyse --no-progress --memory-limit=2G"
 	},
 	"config": {
 		"sort-packages": true,

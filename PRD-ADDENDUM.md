@@ -23,3 +23,24 @@ Decisions and additions that supplement RenameKit-PRD.pdf. Where they conflict, 
 
 ## Open (unchanged from PRD section 14)
 Incumbent pricing, vision model and cost, wordpress.org credit-model check, page builders (propose Elementor, Divi, Beaver/Bricks: confirm at design freeze), Freemius VAT handling.
+
+## Implementation notes: rename engine (v0.2.0)
+
+Built and verified: FR-3, FR-4, FR-5, FR-10 (rename, undo, log), FR-12.
+
+How references are replaced
+- Whole uploads paths only, with boundary checks, in plain, JSON-escaped (`\/`) and URL-encoded (`%2F`) forms. Serialized data is parsed and rewritten directly (no `unserialize`), so objects of unloaded classes survive and string lengths are recomputed. JSON and serialized data nested inside each other are handled.
+- A path with a folder (`2026/11/a.jpg`) also matches CDN and other-host URLs. A bare file name only matches under the uploads path.
+- Undo reverses only RenameKit's own replacements, so edits made after the rename are kept. A rename is refused if content already refers to the new name, because undo could not tell the two apart.
+
+Known limits (v0.2.0)
+- A builder that stores a bare file name next to the URL (for example Bricks `filename`) keeps the old name there. It is display-only; the URL and attachment ID are updated.
+- Data stored outside posts, post meta and options (term meta, user meta, custom tables) is not scanned.
+- Page-builder generated CSS files are cleared only for builders RenameKit recognises (Elementor, Beaver Builder, Divi). Page caches are cleared for common cache plugins and through the `renamekit_flush_caches` action.
+- Only direct filesystem access is supported (no FTP/SSH credential flow).
+- The fixture reproduces Elementor, Divi, Bricks, Beaver Builder and block-editor data formats in the database. It does not install those plugins, so paid builders (Divi, Bricks) still need a manual check with licensed copies before launch.
+
+Proof artifacts produced by CI
+- Integration tests in real WordPress on 6.4 to latest and PHP 7.4 to 8.3 (fixture site, before and after file hashes, byte-for-byte undo).
+- End-to-end run over HTTP on wp-env (build/e2e-report.json): rename and undo with every image URL returning 200.
+- Plugin Check on the built release zip.

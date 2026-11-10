@@ -10,7 +10,7 @@ const build = join( root, 'build' );
 const out = join( build, 'renamekit' );
 
 // Only runtime files ship. No vendor, tests, dev config or hidden files.
-const include = [ 'renamekit.php', 'uninstall.php', 'readme.txt', 'src', 'languages', 'LICENSE' ];
+const include = [ 'renamekit.php', 'uninstall.php', 'readme.txt', 'src', 'assets', 'languages', 'LICENSE' ];
 
 const main = readFileSync( join( root, 'renamekit.php' ), 'utf8' );
 const version = ( main.match( /^\s*\*\s*Version:\s*(\S+)/m ) || [] )[ 1 ];
