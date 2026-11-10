@@ -8,6 +8,7 @@
 namespace RenameKit;
 
 use RenameKit\Admin\AttachmentUi;
+use RenameKit\Admin\MediaColumn;
 use RenameKit\Admin\Notices;
 use RenameKit\Admin\SettingsPage;
 use RenameKit\Cli\Commands;
@@ -38,6 +39,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			( new SettingsPage() )->register();
 			( new AttachmentUi() )->register();
+			( new MediaColumn() )->register();
 			( new Notices() )->register();
 		}
 

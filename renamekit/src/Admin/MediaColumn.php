@@ -1,0 +1,71 @@
+<?php
+/**
+ * "Filename quality" column in the Media Library list.
+ *
+ * @package RenameKit
+ */
+
+namespace RenameKit\Admin;
+
+use RenameKit\Naming\NameQuality;
+
+/**
+ * Shows whether each file name is fine or could be cleaner, with a link to rename it.
+ */
+final class MediaColumn {
+
+	const COLUMN = 'renamekit_quality';
+
+	/**
+	 * Register hooks.
+	 */
+	public function register(): void {
+		add_filter( 'manage_media_columns', array( $this, 'add_column' ) );
+		add_action( 'manage_media_custom_column', array( $this, 'render' ), 10, 2 );
+	}
+
+	/**
+	 * Add the column.
+	 *
+	 * @param array<string,string> $columns Columns.
+	 * @return array<string,string>
+	 */
+	public function add_column( $columns ) {
+		$columns[ self::COLUMN ] = __( 'Filename quality', 'renamekit' );
+		return $columns;
+	}
+
+	/**
+	 * Output the cell.
+	 *
+	 * @param string $column  Column key.
+	 * @param int    $post_id Attachment ID.
+	 */
+	public function render( $column, $post_id ): void {
+		if ( self::COLUMN !== $column ) {
+			return;
+		}
+
+		$issue = ( new NameQuality() )->issue( wp_basename( (string) get_attached_file( (int) $post_id ) ) );
+		if ( null === $issue ) {
+			echo esc_html__( 'Good', 'renamekit' );
+			return;
+		}
+
+		$reasons = array(
+			NameQuality::CAMERA  => __( 'Camera name', 'renamekit' ),
+			NameQuality::SYMBOLS => __( 'Spaces or symbols', 'renamekit' ),
+			NameQuality::UPPER   => __( 'Capital letters', 'renamekit' ),
+			NameQuality::LONG    => __( 'Very long', 'renamekit' ),
+		);
+
+		echo esc_html( $reasons[ $issue ] );
+
+		if ( current_user_can( 'edit_post', (int) $post_id ) ) {
+			$link = get_edit_post_link( (int) $post_id );
+			if ( $link ) {
+				echo ' &middot; <a href="' . esc_url( $link ) . '">' . esc_html__( 'Rename', 'renamekit' ) . '</a>';
+			}
+		}
+	}
+}
