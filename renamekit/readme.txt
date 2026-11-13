@@ -4,7 +4,7 @@ Tags: media library, file names, rename, images, alt text
 Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ No. RenameKit detects common offload plugins and refuses to rename, so nothing i
 
 == Changelog ==
 
+= 0.3.0 =
+* Developer hooks for extensions: extra name tokens, a per-upload name pattern and extra settings tabs.
+* Safer loading when two copies of the plugin are present.
+
 = 0.2.0 =
 * Rename existing images with every size, record and link updated, with automatic rollback on failure.
 * Undo log with a one-click undo that keeps later edits.
@@ -85,6 +89,9 @@ No. RenameKit detects common offload plugins and refuses to rename, so nothing i
 * Initial release: clean file names on upload, camera prefix removal, name patterns and a settings page.
 
 == Upgrade Notice ==
+
+= 0.3.0 =
+Adds developer hooks. No change to how renaming works.
 
 = 0.2.0 =
 Adds renaming of existing images with undo, and an alt-text report.

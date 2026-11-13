@@ -14,19 +14,38 @@ final class AltTextReport {
 
 	const NONCE_ACTION = 'renamekit_alt';
 	const PER_PAGE     = 20;
+	const MONTHS_CACHE = 'renamekit_months';
 
 	/**
 	 * Register hooks.
 	 */
 	public function register(): void {
 		add_action( 'wp_ajax_renamekit_save_alt', array( $this, 'handle_ajax' ) );
+
+		// The month filter is cached; a new or deleted image can change it.
+		add_action( 'add_attachment', array( $this, 'forget_months' ) );
+		add_action( 'delete_attachment', array( $this, 'forget_months' ) );
 	}
 
 	/**
-	 * Load the inline-edit script on the report screen only.
+	 * Load the inline-edit script on the report screen only, with its translated messages.
 	 */
 	public function enqueue(): void {
 		wp_enqueue_script( 'renamekit-alt', plugins_url( 'assets/js/alt-report.js', RENAMEKIT_FILE ), array(), RENAMEKIT_VERSION, true );
+		wp_localize_script(
+			'renamekit-alt',
+			'renamekitAlt',
+			array(
+				'networkError' => __( 'Network error. Please try again.', 'renamekit' ),
+			)
+		);
+	}
+
+	/**
+	 * Drop the cached month list.
+	 */
+	public function forget_months(): void {
+		delete_transient( self::MONTHS_CACHE );
 	}
 
 	/**
@@ -145,17 +164,20 @@ final class AltTextReport {
 		<form method="get" class="renamekit-filters">
 			<input type="hidden" name="page" value="renamekit" />
 			<input type="hidden" name="tab" value="alt" />
-			<select name="show">
+			<label class="screen-reader-text" for="renamekit-filter-show"><?php esc_html_e( 'Show', 'renamekit' ); ?></label>
+			<select id="renamekit-filter-show" name="show">
 				<option value="missing" <?php selected( $show, 'missing' ); ?>><?php esc_html_e( 'Missing alt text', 'renamekit' ); ?></option>
 				<option value="decorative" <?php selected( $show, 'decorative' ); ?>><?php esc_html_e( 'Marked decorative', 'renamekit' ); ?></option>
 			</select>
-			<select name="m">
+			<label class="screen-reader-text" for="renamekit-filter-month"><?php esc_html_e( 'Uploaded in', 'renamekit' ); ?></label>
+			<select id="renamekit-filter-month" name="m">
 				<option value=""><?php esc_html_e( 'All dates', 'renamekit' ); ?></option>
 				<?php foreach ( $this->months() as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) $month, (string) $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<input type="search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search file names', 'renamekit' ); ?>" />
+			<label class="screen-reader-text" for="renamekit-filter-search"><?php esc_html_e( 'Search file names', 'renamekit' ); ?></label>
+			<input type="search" id="renamekit-filter-search" name="s" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search file names', 'renamekit' ); ?>" />
 			<?php submit_button( __( 'Filter', 'renamekit' ), 'secondary', '', false ); ?>
 		</form>
 
@@ -166,7 +188,7 @@ final class AltTextReport {
 		endif;
 		?>
 
-		<p>
+		<p id="renamekit-count" tabindex="-1">
 			<?php
 			printf(
 				/* translators: %d: number of images */
@@ -176,7 +198,7 @@ final class AltTextReport {
 			?>
 		</p>
 
-		<table class="widefat striped renamekit-alt-table" data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>">
+		<table class="widefat striped renamekit-alt-table renamekit-responsive" data-ajax-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>">
 			<thead>
 				<tr>
 					<th scope="col"><?php esc_html_e( 'Image', 'renamekit' ); ?></th>
@@ -188,24 +210,30 @@ final class AltTextReport {
 			<tbody>
 				<?php
 				foreach ( $query->posts as $attachment ) :
-					$id  = (int) $attachment->ID;
-					$alt = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+					$id   = (int) $attachment->ID;
+					$alt  = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+					$file = wp_basename( (string) get_attached_file( $id ) );
 					?>
 					<tr data-id="<?php echo esc_attr( (string) $id ); ?>">
 						<td><?php echo wp_get_attachment_image( $id, array( 60, 60 ) ); ?></td>
-						<td>
-							<a href="<?php echo esc_url( (string) get_edit_post_link( $id ) ); ?>"><?php echo esc_html( wp_basename( (string) get_attached_file( $id ) ) ); ?></a>
-						</td>
-						<td>
-							<label class="screen-reader-text" for="renamekit-alt-<?php echo esc_attr( (string) $id ); ?>"><?php esc_html_e( 'Alt text', 'renamekit' ); ?></label>
+						<th scope="row" data-label="<?php esc_attr_e( 'File', 'renamekit' ); ?>">
+							<a href="<?php echo esc_url( (string) get_edit_post_link( $id ) ); ?>"><?php echo esc_html( $file ); ?></a>
+						</th>
+						<td data-label="<?php esc_attr_e( 'Alt text', 'renamekit' ); ?>">
+							<label class="screen-reader-text" for="renamekit-alt-<?php echo esc_attr( (string) $id ); ?>">
+								<?php
+								/* translators: %s: file name */
+								echo esc_html( sprintf( __( 'Alt text for %s', 'renamekit' ), $file ) );
+								?>
+							</label>
 							<input type="text" class="large-text" id="renamekit-alt-<?php echo esc_attr( (string) $id ); ?>" value="<?php echo esc_attr( $alt ); ?>" <?php disabled( 'decorative' === $show ); ?> />
 						</td>
-						<td>
+						<td data-label="<?php esc_attr_e( 'Actions', 'renamekit' ); ?>">
 							<?php if ( 'decorative' === $show ) : ?>
-								<button type="button" class="button" data-renamekit-action="undecorate"><?php esc_html_e( 'Needs alt text', 'renamekit' ); ?></button>
+								<button type="button" class="button" data-renamekit-action="undecorate" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: file name */ __( 'Move %s back to the missing list', 'renamekit' ), $file ) ); ?>"><?php esc_html_e( 'Needs alt text', 'renamekit' ); ?></button>
 							<?php else : ?>
-								<button type="button" class="button button-primary" data-renamekit-action="save"><?php esc_html_e( 'Save', 'renamekit' ); ?></button>
-								<button type="button" class="button" data-renamekit-action="decorative"><?php esc_html_e( 'Decorative', 'renamekit' ); ?></button>
+								<button type="button" class="button button-primary" data-renamekit-action="save" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: file name */ __( 'Save alt text for %s', 'renamekit' ), $file ) ); ?>"><?php esc_html_e( 'Save', 'renamekit' ); ?></button>
+								<button type="button" class="button" data-renamekit-action="decorative" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: file name */ __( 'Mark %s as decorative', 'renamekit' ), $file ) ); ?>"><?php esc_html_e( 'Decorative', 'renamekit' ); ?></button>
 							<?php endif; ?>
 							<span class="renamekit-status" role="status" aria-live="polite"></span>
 						</td>
@@ -238,6 +266,12 @@ final class AltTextReport {
 	private function months(): array {
 		global $wpdb;
 
+		// Scanning every attachment on each visit is slow on big libraries, so the list is cached.
+		$cached = get_transient( self::MONTHS_CACHE );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
 		// Static query without user input; result is a short list for a filter dropdown.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$rows = $wpdb->get_col( "SELECT DISTINCT DATE_FORMAT( post_date, '%Y%m' ) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%' ORDER BY post_date DESC LIMIT 36" );
@@ -246,6 +280,8 @@ final class AltTextReport {
 		foreach ( (array) $rows as $ym ) {
 			$months[ (string) $ym ] = wp_date( 'F Y', (int) strtotime( substr( (string) $ym, 0, 4 ) . '-' . substr( (string) $ym, 4, 2 ) . '-01' ) );
 		}
+
+		set_transient( self::MONTHS_CACHE, $months, 12 * HOUR_IN_SECONDS );
 		return $months;
 	}
 }

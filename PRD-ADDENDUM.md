@@ -44,3 +44,35 @@ Proof artifacts produced by CI
 - Integration tests in real WordPress on 6.4 to latest and PHP 7.4 to 8.3 (fixture site, before and after file hashes, byte-for-byte undo).
 - End-to-end run over HTTP on wp-env (build/e2e-report.json): rename and undo with every image URL returning 200.
 - Plugin Check on the built release zip.
+
+## Implementation notes: RenameKit Pro (v0.3.0)
+
+Built: FR-6 (bulk rename with dry-run preview, background batches, resume), FR-7 (301 redirects), bulk undo,
+per post type name rules and extra tokens. Pro lives in `renamekit/premium/` (namespace `RenameKit\Premium`).
+The free build never contains it, so the free plugin is complete on its own.
+
+Licensing
+- `Premium\Licensing\License::is_active()` is a stub. It is true only when `RENAMEKIT_FORCE_PRO` is defined (development)
+  or the `renamekit_pro_active` filter says so. The Freemius SDK will hook that filter, so nothing else changes.
+- Without a licence: bulk rename, name rules and new redirects are off. **Existing redirects keep working** after a licence
+  expires, and the Redirects tab stays visible.
+
+Bulk rename
+- A run can only start from a stored dry-run preview (per user, expires after one hour) and needs the "I have a backup"
+  box ticked. The preview shows old name, new name, clashes (a number is added) and an estimate of places used.
+- Jobs are rows in `renamekit_bulk_jobs` / `renamekit_bulk_items`. Batches are 25 items or fewer and run through Action
+  Scheduler (bundled as a Composer library), with WP-Cron as the fallback and the open progress page as a third driver.
+- Safe to kill: an item is claimed before it is touched, a retried item that is already renamed is recognised, each rename is
+  all-or-nothing, and items stuck "processing" return to the queue after 120 seconds (filter `renamekit_bulk_stale_after`).
+- Bulk undo is another job that reverses every log entry of the batch (`batch_id = job-N`).
+
+Redirects
+- One row per old file URL in `renamekit_redirects`, looked up only on 404 requests under the uploads path. Chains
+  (A to B to C) resolve to the final file; loops redirect nowhere. Undo removes the redirects of that rename.
+- Hosts that answer missing files themselves (some Nginx setups) need a server rule; the Redirects tab has a self-test
+  and the rules to copy.
+
+Known limits
+- The preview's "used in" figure is an estimate from one pass over the database; the rename itself is exact.
+- One bulk run covers up to 10,000 images (filter `renamekit_bulk_max_items`); run again for the rest.
+- Freemius wiring, plan mapping (Solo, Plus, Agency) and the credit ledger are not done yet.

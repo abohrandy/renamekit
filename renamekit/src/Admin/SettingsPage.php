@@ -85,12 +85,18 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Load assets only on the alt-text tab.
+	 * Load the stylesheet on this screen, and the alt-text script only on its tab.
 	 *
 	 * @param string $hook Current admin page hook.
 	 */
 	public function enqueue( $hook ): void {
-		if ( 'media_page_' . self::SLUG === $hook && 'alt' === $this->current_tab() ) {
+		if ( 'media_page_' . self::SLUG !== $hook ) {
+			return;
+		}
+
+		wp_enqueue_style( 'renamekit-admin', plugins_url( 'assets/css/admin.css', RENAMEKIT_FILE ), array(), RENAMEKIT_VERSION );
+
+		if ( 'alt' === $this->current_tab() ) {
 			$this->alt_report->enqueue();
 		}
 	}
@@ -134,15 +140,38 @@ final class SettingsPage {
 	}
 
 	/**
+	 * The tabs, as slug => label. Extensions (such as RenameKit Pro) can add their own.
+	 *
+	 * @return array<string,string>
+	 */
+	private function tabs(): array {
+		/**
+		 * Tabs on the RenameKit screen.
+		 *
+		 * An added tab is drawn by an action named renamekit_render_tab_{slug}.
+		 *
+		 * @param array<string,string> $tabs Slug => label.
+		 */
+		return (array) apply_filters(
+			'renamekit_settings_tabs',
+			array(
+				'upload' => __( 'Upload rules', 'renamekit' ),
+				'alt'    => __( 'Alt text', 'renamekit' ),
+				'log'    => __( 'Log', 'renamekit' ),
+			)
+		);
+	}
+
+	/**
 	 * Which tab is open.
 	 *
-	 * @return string upload, alt or log.
+	 * @return string A tab slug.
 	 */
 	private function current_tab(): string {
 		// Read-only navigation parameter.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'upload';
-		return in_array( $tab, array( 'upload', 'alt', 'log' ), true ) ? $tab : 'upload';
+		return array_key_exists( $tab, $this->tabs() ) ? $tab : 'upload';
 	}
 
 	/**
@@ -154,38 +183,36 @@ final class SettingsPage {
 		}
 
 		$tab  = $this->current_tab();
-		$tabs = array(
-			'upload' => __( 'Upload rules', 'renamekit' ),
-			'alt'    => __( 'Alt text', 'renamekit' ),
-			'log'    => __( 'Log', 'renamekit' ),
-		);
+		$tabs = $this->tabs();
 		?>
-		<div class="wrap">
+		<div class="wrap renamekit-screen">
 			<h1><?php esc_html_e( 'RenameKit', 'renamekit' ); ?></h1>
-			<h2 class="nav-tab-wrapper">
-				<?php foreach ( $tabs as $slug => $label ) : ?>
-					<a class="nav-tab <?php echo $slug === $tab ? 'nav-tab-active' : ''; ?>" href="
-					<?php
-					echo esc_url(
-						add_query_arg(
-							array(
-								'page' => self::SLUG,
-								'tab'  => $slug,
-							),
-							admin_url( 'upload.php' )
-						)
+			<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'RenameKit sections', 'renamekit' ); ?>">
+				<?php
+				foreach ( $tabs as $slug => $label ) :
+					$url = add_query_arg(
+						array(
+							'page' => self::SLUG,
+							'tab'  => $slug,
+						),
+						admin_url( 'upload.php' )
 					);
 					?>
-										"><?php echo esc_html( $label ); ?></a>
+					<a class="nav-tab <?php echo $slug === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( $url ); ?>"<?php echo $slug === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
-			</h2>
+			</nav>
 			<?php
 			if ( 'alt' === $tab ) {
 				$this->alt_report->render();
 			} elseif ( 'log' === $tab ) {
 				$this->render_log();
-			} else {
+			} elseif ( 'upload' === $tab ) {
 				$this->render_upload_rules();
+			} else {
+				/**
+				 * Draws an extension tab.
+				 */
+				do_action( 'renamekit_render_tab_' . $tab );
 			}
 			?>
 		</div>
@@ -199,6 +226,8 @@ final class SettingsPage {
 		$s    = Settings::get();
 		$name = Settings::OPTION;
 		?>
+		<h2><?php esc_html_e( 'Upload rules', 'renamekit' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'These rules clean the name of every new upload. Existing files are not changed.', 'renamekit' ); ?></p>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'renamekit' ); ?>
 			<table class="form-table" role="presentation">
@@ -272,7 +301,7 @@ final class SettingsPage {
 			return;
 		endif;
 		?>
-		<table class="widefat striped">
+		<table class="widefat striped renamekit-responsive">
 			<thead>
 				<tr>
 					<th scope="col"><?php esc_html_e( 'Date (UTC)', 'renamekit' ); ?></th>
@@ -287,8 +316,8 @@ final class SettingsPage {
 			<tbody>
 				<?php foreach ( $rows as $row ) : ?>
 					<tr>
-						<td><?php echo esc_html( $row->created_at ); ?></td>
-						<td>
+						<td data-label="<?php esc_attr_e( 'Date (UTC)', 'renamekit' ); ?>"><?php echo esc_html( $row->created_at ); ?></td>
+						<td data-label="<?php esc_attr_e( 'Media item', 'renamekit' ); ?>">
 							<?php $link = get_edit_post_link( (int) $row->attachment_id ); ?>
 							<?php if ( $link ) : ?>
 								<a href="<?php echo esc_url( $link ); ?>">#<?php echo esc_html( (string) $row->attachment_id ); ?></a>
@@ -296,17 +325,17 @@ final class SettingsPage {
 								#<?php echo esc_html( (string) $row->attachment_id ); ?>
 							<?php endif; ?>
 						</td>
-						<td><code><?php echo esc_html( $row->old_name ); ?></code></td>
-						<td><code><?php echo esc_html( $row->new_name ); ?></code></td>
-						<td><?php echo esc_html( (string) $row->refs_changed ); ?></td>
-						<td><?php echo 'done' === $row->status ? esc_html__( 'Renamed', 'renamekit' ) : esc_html__( 'Undone', 'renamekit' ); ?></td>
-						<td>
+						<td data-label="<?php esc_attr_e( 'Old name', 'renamekit' ); ?>"><code><?php echo esc_html( $row->old_name ); ?></code></td>
+						<td data-label="<?php esc_attr_e( 'New name', 'renamekit' ); ?>"><code><?php echo esc_html( $row->new_name ); ?></code></td>
+						<td data-label="<?php esc_attr_e( 'Places updated', 'renamekit' ); ?>"><?php echo esc_html( (string) $row->refs_changed ); ?></td>
+						<td data-label="<?php esc_attr_e( 'Status', 'renamekit' ); ?>"><?php echo esc_html( $this->status_label( $row ) ); ?></td>
+						<td data-label="<?php esc_attr_e( 'Undo', 'renamekit' ); ?>">
 							<?php if ( 'done' === $row->status ) : ?>
 								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 									<input type="hidden" name="action" value="renamekit_undo" />
 									<input type="hidden" name="log_id" value="<?php echo esc_attr( (string) $row->id ); ?>" />
 									<?php wp_nonce_field( 'renamekit_undo_' . (int) $row->id ); ?>
-									<button type="submit" class="button"><?php esc_html_e( 'Undo', 'renamekit' ); ?></button>
+									<button type="submit" class="button" aria-label="<?php echo esc_attr( $this->undo_label( $row ) ); ?>"><?php esc_html_e( 'Undo', 'renamekit' ); ?></button>
 								</form>
 							<?php endif; ?>
 						</td>
@@ -315,5 +344,37 @@ final class SettingsPage {
 			</tbody>
 		</table>
 		<?php
+	}
+
+	/**
+	 * Accessible name for a row's Undo button, so a list of identical buttons is told apart.
+	 *
+	 * @param object $row Log row.
+	 * @return string
+	 */
+	private function undo_label( object $row ): string {
+		/* translators: %s: file name */
+		return sprintf( __( 'Undo the rename of %s', 'renamekit' ), $row->old_name );
+	}
+
+	/**
+	 * What to call a log row's state. A fresh "pending" row is a rename a worker is doing right now, so it
+	 * is "In progress"; only an old one means a worker died and the rename will be finished automatically.
+	 *
+	 * @param object $row Log row.
+	 * @return string
+	 */
+	private function status_label( object $row ): string {
+		if ( 'done' === $row->status ) {
+			return __( 'Renamed', 'renamekit' );
+		}
+
+		if ( 'pending' === $row->status ) {
+			$started = strtotime( $row->created_at . ' UTC' );
+			$recent  = false !== $started && ( time() - $started ) < 10 * MINUTE_IN_SECONDS;
+			return $recent ? __( 'In progress', 'renamekit' ) : __( 'Unfinished (will be completed automatically)', 'renamekit' );
+		}
+
+		return __( 'Undone', 'renamekit' );
 	}
 }

@@ -23,7 +23,7 @@ use WP_Post;
 final class RenameService {
 
 	const LOCK_PREFIX = 'renamekit_lock_';
-	const LOCK_TTL    = 600;
+	const LOCK_TTL    = 300;
 
 	/**
 	 * File name sanitizer.
@@ -248,6 +248,12 @@ final class RenameService {
 	 * @return array<string,mixed>|WP_Error Result summary, or an error (nothing is left changed on error).
 	 */
 	public function rename( int $attachment_id, string $new_name, array $args = array() ) {
+		// A worker that died in the middle of an earlier rename of this file is finished first.
+		$unfinished = $this->recover_pending( $attachment_id );
+		if ( null !== $unfinished ) {
+			return $unfinished;
+		}
+
 		$plan = $this->plan( $attachment_id, $new_name );
 		if ( ! $plan->ok() ) {
 			return $plan->to_error();
@@ -275,6 +281,9 @@ final class RenameService {
 		$row = $this->log->get( $log_id );
 		if ( null === $row ) {
 			return new WP_Error( 'log_not_found', __( 'That log entry no longer exists. It may have expired.', 'renamekit' ) );
+		}
+		if ( 'pending' === $row->status ) {
+			return new WP_Error( 'unfinished', __( 'This rename did not finish. It will be completed automatically; then it can be undone.', 'renamekit' ) );
 		}
 		if ( 'done' !== $row->status ) {
 			return new WP_Error( 'not_undoable', __( 'This rename was already undone.', 'renamekit' ) );
@@ -345,6 +354,26 @@ final class RenameService {
 			return new WP_Error( 'filesystem', $prepare_error );
 		}
 
+		// Write-ahead: record exactly what is about to happen BEFORE touching anything. If the process is
+		// killed at any later point, this "pending" row is enough to finish the rename (see complete_pending()).
+		$log_id = $this->log->insert(
+			array(
+				'attachment_id' => $id,
+				'old_name'      => basename( $main ),
+				'new_name'      => basename( $plan->map[ $main ] ),
+				'old_stem'      => $plan->old_stem,
+				'new_stem'      => $plan->new_stem,
+				'old_urls'      => array_keys( $plan->map ),
+				'new_urls'      => array_values( $plan->map ),
+				'refs_changed'  => 0,
+				'batch_id'      => (string) ( $args['batch_id'] ?? '' ),
+				'status'        => 'pending',
+			)
+		);
+		if ( 0 === $log_id ) {
+			return new WP_Error( 'log_failed', __( 'The rename could not be recorded, so nothing was changed.', 'renamekit' ) );
+		}
+
 		$pairs = array();
 		foreach ( $plan->map as $old => $new ) {
 			if ( is_file( $basedir . '/' . $old ) ) {
@@ -354,12 +383,12 @@ final class RenameService {
 
 		$move_error = $this->mover->move_all( $pairs );
 		if ( null !== $move_error ) {
+			$this->log->delete( $log_id );
 			return new WP_Error( 'move_failed', $move_error );
 		}
 
 		$before  = $this->snapshot_meta( $id );
 		$failure = null;
-		$log_id  = 0;
 		$refs    = array( 'replacements' => 0 );
 
 		try {
@@ -368,28 +397,15 @@ final class RenameService {
 
 			$this->write_meta( $id, $plan->map, $plan->dir );
 
-			$log_id = $this->log->insert(
-				array(
-					'attachment_id' => $id,
-					'old_name'      => basename( $main ),
-					'new_name'      => basename( $plan->map[ $main ] ),
-					'old_stem'      => $plan->old_stem,
-					'new_stem'      => $plan->new_stem,
-					'old_urls'      => array_keys( $plan->map ),
-					'new_urls'      => array_values( $plan->map ),
-					'refs_changed'  => $refs['replacements'],
-					'batch_id'      => (string) ( $args['batch_id'] ?? '' ),
-				)
-			);
+			if ( ! $this->log->complete( $log_id, (int) $refs['replacements'] ) ) {
+				$failure = 'Could not finish the log entry.';
+			}
 		} catch ( Throwable $e ) {
 			$failure = $e->getMessage();
 		}//end try
 
-		if ( null === $failure && 0 === $log_id ) {
-			$failure = 'Could not write the log entry.';
-		}
 		if ( null !== $failure ) {
-			return $this->abort( $id, $before, 'rename_failed', __( 'Something went wrong, so everything was put back. Nothing was changed.', 'renamekit' ), $failure );
+			return $this->abort( $id, $before, 'rename_failed', __( 'Something went wrong, so everything was put back. Nothing was changed.', 'renamekit' ), $failure, $log_id );
 		}
 
 		$this->store->commit();
@@ -492,15 +508,151 @@ final class RenameService {
 	 * @param string              $code    Error code.
 	 * @param string              $message Message for the user.
 	 * @param string              $detail  Technical detail for logs.
+	 * @param int                 $log_id  Pending log row to remove (0 for none).
 	 * @return WP_Error
 	 */
-	private function abort( int $id, array $before, string $code, string $message, string $detail ): WP_Error {
+	private function abort( int $id, array $before, string $code, string $message, string $detail, int $log_id = 0 ): WP_Error {
 		$this->store->rollback();
 		$this->restore_meta( $id, $before );
 		$this->mover->revert();
+		if ( $log_id > 0 ) {
+			$this->log->delete( $log_id );
+		}
 		CacheFlusher::flush( $id );
 
 		return new WP_Error( $code, $message, $detail );
+	}
+
+	/**
+	 * Finish a rename that a dead worker left half done, if there is one for this attachment.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return WP_Error|null An error when the unfinished rename could not be completed; null when there was none or it is now complete.
+	 */
+	public function recover_pending( int $attachment_id ): ?WP_Error {
+		$pending = $this->log->pending_for( $attachment_id );
+		if ( null === $pending ) {
+			return null;
+		}
+
+		$result = $this->complete_pending( (int) $pending->id );
+		return $result instanceof WP_Error ? $result : null;
+	}
+
+	/**
+	 * Carry a pending (unfinished) rename through to the end. Every step is safe to repeat, so this
+	 * works wherever the earlier attempt stopped: before any file moved, after the files, after the
+	 * links, or just before the log entry was marked done.
+	 *
+	 * @param int $log_id Pending log row.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	public function complete_pending( int $log_id ) {
+		$row = $this->log->get( $log_id );
+		if ( null === $row || 'pending' !== $row->status ) {
+			return new WP_Error( 'not_pending', __( 'That rename is not waiting to be finished.', 'renamekit' ) );
+		}
+
+		$id = (int) $row->attachment_id;
+		if ( ! get_post( $id ) instanceof WP_Post ) {
+			$this->log->delete( $log_id );
+			return new WP_Error( 'attachment_gone', __( 'The media item no longer exists.', 'renamekit' ) );
+		}
+
+		if ( ! $this->acquire_lock( $id ) ) {
+			return new WP_Error( 'locked', __( 'This file is being renamed right now. Try again in a moment.', 'renamekit' ) );
+		}
+
+		try {
+			return $this->finish_pending( $row );
+		} finally {
+			$this->release_lock( $id );
+		}
+	}
+
+	/**
+	 * The repeatable steps of a rename, driven by the pending log row.
+	 *
+	 * @param object $row Pending log row.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	private function finish_pending( object $row ) {
+		$old = json_decode( (string) $row->old_urls, true );
+		$new = json_decode( (string) $row->new_urls, true );
+		if ( ! is_array( $old ) || ! is_array( $new ) || count( $old ) !== count( $new ) || array() === $old ) {
+			return new WP_Error( 'log_corrupt', __( 'The log entry is damaged and cannot be finished.', 'renamekit' ) );
+		}
+
+		$map     = array_combine( $old, $new );
+		$id      = (int) $row->attachment_id;
+		$uploads = wp_upload_dir();
+		$basedir = wp_normalize_path( (string) realpath( (string) $uploads['basedir'] ) );
+		$dir     = dirname( (string) $old[0] );
+		$dir     = '.' === $dir ? '' : $dir;
+
+		$prepare_error = $this->mover->prepare();
+		if ( null !== $prepare_error ) {
+			return new WP_Error( 'filesystem', $prepare_error );
+		}
+
+		// Only files that have not moved yet.
+		$pairs = array();
+		foreach ( $map as $from => $to ) {
+			if ( is_file( $basedir . '/' . $from ) && ! file_exists( $basedir . '/' . $to ) ) {
+				$pairs[] = array( $basedir . '/' . $from, $basedir . '/' . $to );
+			}
+		}
+		$move_error = $this->mover->move_all( $pairs );
+		if ( null !== $move_error ) {
+			return new WP_Error( 'move_failed', $move_error );
+		}
+
+		$before  = $this->snapshot_meta( $id );
+		$failure = null;
+		$refs    = array( 'replacements' => 0 );
+
+		try {
+			$uploads_path = (string) wp_parse_url( (string) $uploads['baseurl'], PHP_URL_PATH );
+			// Links that were already rewritten no longer match, so repeating this only finishes the rest.
+			$refs = $this->store->process( new StringReplacer( $map, $uploads_path ), array( (string) $row->old_stem ), true, array( 'exclude_attachment_id' => $id ) );
+			$this->write_meta( $id, $map, $dir );
+
+			if ( ! $this->log->complete( (int) $row->id, max( (int) $row->refs_changed, (int) $refs['replacements'] ) ) ) {
+				$failure = 'Could not finish the log entry.';
+			}
+		} catch ( Throwable $e ) {
+			$failure = $e->getMessage();
+		}
+
+		if ( null !== $failure ) {
+			// Undo only what this attempt changed. The files stay where they are, and the row stays pending so a later attempt can try again.
+			$this->store->rollback();
+			$this->restore_meta( $id, $before );
+			CacheFlusher::flush( $id );
+			return new WP_Error( 'recover_failed', __( 'The unfinished rename could not be completed yet. It will be tried again.', 'renamekit' ), $failure );
+		}
+
+		$this->store->commit();
+		CacheFlusher::flush( $id );
+
+		$plan                = new RenamePlan();
+		$plan->attachment_id = $id;
+		$plan->old_stem      = (string) $row->old_stem;
+		$plan->new_stem      = (string) $row->new_stem;
+		$plan->dir           = $dir;
+		$plan->map           = $map;
+
+		/** This action is documented in RenameService::perform(). */
+		do_action( 'renamekit_renamed', $id, $plan, (int) $row->id );
+
+		return array(
+			'log_id'       => (int) $row->id,
+			'files'        => count( $map ),
+			'refs'         => $refs,
+			'replacements' => $refs['replacements'],
+			'new_stem'     => (string) $row->new_stem,
+			'warnings'     => array(),
+		);
 	}
 
 	/**
@@ -636,8 +788,14 @@ final class RenameService {
 			return true;
 		}
 
+		/**
+		 * Seconds before an attachment lock left by a dead worker is ignored.
+		 *
+		 * @param int $seconds Default 300.
+		 */
+		$ttl   = max( 5, (int) apply_filters( 'renamekit_attachment_lock_ttl', self::LOCK_TTL ) );
 		$taken = (int) get_option( $name, 0 );
-		if ( $taken > 0 && ( time() - $taken ) > self::LOCK_TTL ) {
+		if ( $taken > 0 && ( time() - $taken ) > $ttl ) {
 			delete_option( $name );
 			return add_option( $name, (string) time(), '', false );
 		}

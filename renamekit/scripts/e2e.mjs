@@ -41,6 +41,10 @@ async function collect( pages, origin ) {
 			throw new Error( `Page ${ page } returned ${ res.status }` );
 		}
 		for ( const raw of html.match( UPLOAD_URL ) || [] ) {
+			// Only real image files: WordPress itself prints rules such as "/wp-content/uploads/*" in the page.
+			if ( ! /\.(?:jpe?g|png|gif|webp|avif|svg)$/i.test( raw ) ) {
+				continue;
+			}
 			let url = raw;
 			if ( url.startsWith( '//' ) ) {
 				url = 'http:' + url;
@@ -69,8 +73,17 @@ let fixture = null;
 let exitCode = 0;
 
 try {
+	// Pro is unlocked on the development site only; the licence check is a stub until Freemius is connected.
+	const forcePro = wp( 'config', 'set', 'RENAMEKIT_FORCE_PRO', 'true', '--raw' );
+	record( 'Pro unlocked on the development site', forcePro.status === 0, forcePro.out.trim().split( '\n' ).pop() );
+
 	const active = wp( 'plugin', 'activate', 'renamekit' );
 	record( 'plugin activates', active.status === 0, active.out.trim().split( '\n' ).pop() );
+
+	// Pretty permalinks let WordPress answer for a missing file, which the redirect check needs.
+	const permalinks = wp( 'rewrite', 'structure', '/%postname%/' );
+	const htaccess = wp( 'eval-file', `${ plugin }/tests/e2e/htaccess.php`, 'on' );
+	record( 'pretty permalinks enabled', permalinks.status === 0 && htaccess.status === 0, htaccess.out.trim().split( '\n' ).pop() );
 
 	const setup = wp( 'eval-file', `${ plugin }/tests/e2e/setup.php`, '--user=admin' );
 	const json = setup.out.split( '\n' ).find( ( l ) => l.startsWith( '{' ) );
@@ -101,6 +114,23 @@ try {
 	record( 'after rename: pages use the new name', renamed.urls.some( ( u ) => u.includes( 'golden-sunset' ) ) );
 	record( 'after rename: no page uses the old name', ! renamed.urls.some( ( u ) => /IMG_9402(?!-copy)/.test( u ) ) );
 
+	// FR-7: every old URL of the renamed image answers 301 and the Location serves the image (200).
+	const oldHeroPaths = before.urls.filter( ( p ) => /IMG_9402/.test( p ) && ! /IMG_9402-copy/.test( p ) );
+	const redirectProblems = [];
+	for ( const path of oldHeroPaths ) {
+		const res = await fetch( origin + path, { method: 'HEAD', redirect: 'manual' } );
+		const location = res.headers.get( 'location' ) || '';
+		if ( res.status !== 301 || ! /golden-sunset/.test( decodeURIComponent( location ) ) ) {
+			redirectProblems.push( `${ res.status } ${ path } -> ${ location || 'no Location' }` );
+			continue;
+		}
+		const target = await fetch( new URL( location, origin ), { method: 'HEAD' } );
+		if ( target.status !== 200 ) {
+			redirectProblems.push( `redirect target returned ${ target.status }: ${ location }` );
+		}
+	}
+	record( 'old image URLs return 301 to a working new URL (FR-7)', oldHeroPaths.length >= 3 && redirectProblems.length === 0, `${ oldHeroPaths.length } old URLs${ redirectProblems.length ? ', problems: ' + redirectProblems.join( '; ' ) : '' }` );
+
 	if ( logId ) {
 		const undo = wp( 'renamekit', 'undo', logId );
 		record( 'undo succeeds', undo.status === 0, undo.out.trim().split( '\n' ).pop() );
@@ -116,6 +146,8 @@ try {
 		const cleanup = wp( 'eval-file', `${ plugin }/tests/e2e/cleanup.php`, String( fixture.hero ), String( fixture.decoy ), fixture.post_ids.join( ',' ), '--user=admin' );
 		record( 'fixture removed', cleanup.status === 0 );
 	}
+	wp( 'rewrite', 'structure', '' );
+	wp( 'eval-file', `${ plugin }/tests/e2e/htaccess.php`, 'off' );
 
 	const failed = checks.filter( ( c ) => ! c.ok );
 	mkdirSync( join( root, 'build' ), { recursive: true } );

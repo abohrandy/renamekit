@@ -4,7 +4,8 @@
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require": {
-		"php": ">=7.4"
+		"php": ">=7.4",
+		"woocommerce/action-scheduler": "~3.9"
 	},
 	"require-dev": {
 		"dealerdirect/phpcodesniffer-composer-installer": "~1.0",
@@ -17,7 +18,8 @@
 	},
 	"autoload": {
 		"psr-4": {
-			"RenameKit\\": "src/"
+			"RenameKit\\": "src/",
+			"RenameKit\\Premium\\": "premium/src/"
 		}
 	},
 	"autoload-dev": {

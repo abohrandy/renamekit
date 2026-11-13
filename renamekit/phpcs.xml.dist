@@ -5,6 +5,7 @@
 	<file>renamekit.php</file>
 	<file>uninstall.php</file>
 	<file>src</file>
+	<file>premium</file>
 	<file>tests</file>
 
 	<exclude-pattern>*/vendor/*</exclude-pattern>

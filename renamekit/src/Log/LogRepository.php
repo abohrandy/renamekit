@@ -36,12 +36,56 @@ class LogRepository {
 				'new_urls'      => (string) wp_json_encode( array_values( (array) $data['new_urls'] ) ),
 				'refs_changed'  => (int) ( $data['refs_changed'] ?? 0 ),
 				'batch_id'      => (string) ( $data['batch_id'] ?? '' ),
-				'status'        => 'done',
+				'status'        => (string) ( $data['status'] ?? 'done' ),
 				'created_at'    => gmdate( 'Y-m-d H:i:s' ),
 			)
 		);
 
 		return $ok ? (int) $wpdb->insert_id : 0;
+	}
+
+	/**
+	 * Mark a pending row as done.
+	 *
+	 * @param int $id           Row ID.
+	 * @param int $refs_changed Number of places updated.
+	 * @return bool
+	 */
+	public function complete( int $id, int $refs_changed ): bool {
+		global $wpdb;
+
+		return false !== $wpdb->update(
+			Installer::table(),
+			array(
+				'status'       => 'done',
+				'refs_changed' => $refs_changed,
+			),
+			array( 'id' => $id )
+		);
+	}
+
+	/**
+	 * Remove a row (used when a rename was rolled back before it finished).
+	 *
+	 * @param int $id Row ID.
+	 */
+	public function delete( int $id ): void {
+		global $wpdb;
+
+		$wpdb->delete( Installer::table(), array( 'id' => $id ) );
+	}
+
+	/**
+	 * The unfinished rename of an attachment, if a worker died in the middle of one.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return object|null
+	 */
+	public function pending_for( int $attachment_id ): ?object {
+		global $wpdb;
+
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}renamekit_log WHERE attachment_id = %d AND status = 'pending' ORDER BY id DESC LIMIT 1", $attachment_id ) );
+		return is_object( $row ) ? $row : null;
 	}
 
 	/**
@@ -81,6 +125,20 @@ class LogRepository {
 		global $wpdb;
 
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}renamekit_log ORDER BY id DESC LIMIT %d OFFSET %d", $limit, $offset ) );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Rows written by one batch, newest first (so an undo unwinds in reverse order).
+	 *
+	 * @param string $batch_id Batch identifier.
+	 * @param string $status   Only rows with this status.
+	 * @return object[]
+	 */
+	public function by_batch( string $batch_id, string $status = 'done' ): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}renamekit_log WHERE batch_id = %s AND status = %s ORDER BY id DESC", $batch_id, $status ) );
 		return is_array( $rows ) ? $rows : array();
 	}
 

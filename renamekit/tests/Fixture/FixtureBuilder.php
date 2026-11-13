@@ -152,7 +152,8 @@ final class FixtureBuilder {
 				wp_delete_attachment( $id, true );
 			}
 		}
-		$this->delete_files_matching( array( self::HERO_STEM . '*', 'golden-sunset*', 'IMG_9402*' ) );
+		// Sidecar files are not in the attachment metadata, so remove every name the tests rename the hero to.
+		$this->delete_files_matching( array( self::HERO_STEM . '*', 'golden-sunset*', 'sunset-final*', 'another-name*', 'IMG_9402*' ) );
 	}
 
 	/**

@@ -55,20 +55,38 @@ final class UploadCleaner {
 			return $file;
 		}
 
-		$file['name'] = $this->builder->build( $file['name'], $settings, $this->context() );
-		return $file;
-	}
-
-	/**
-	 * Token values for the current upload.
-	 *
-	 * @return array<string,string>
-	 */
-	private function context(): array {
 		// Read-only context for naming; no state is changed, so no nonce is required.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing
 		$post_id = isset( $_REQUEST['post_id'] ) ? absint( wp_unslash( $_REQUEST['post_id'] ) ) : 0;
 
+		/**
+		 * Extra name tokens for an upload. Return the array with more entries (token name => raw value).
+		 *
+		 * @param array<string,string> $context Token values.
+		 * @param int                  $post_id The post the file is uploaded to, or 0.
+		 */
+		$context = (array) apply_filters( 'renamekit_upload_context', $this->context( $post_id ), $post_id );
+
+		/**
+		 * Name pattern used for an upload. Lets extensions choose a pattern per post type.
+		 *
+		 * @param string               $pattern Pattern from the settings.
+		 * @param int                  $post_id The post the file is uploaded to, or 0.
+		 * @param array<string,string> $context Token values.
+		 */
+		$settings['pattern'] = (string) apply_filters( 'renamekit_upload_pattern', (string) $settings['pattern'], $post_id, $context );
+
+		$file['name'] = $this->builder->build( $file['name'], $settings, $context );
+		return $file;
+	}
+
+	/**
+	 * Token values for an upload.
+	 *
+	 * @param int $post_id The post the file is uploaded to, or 0.
+	 * @return array<string,string>
+	 */
+	private function context( int $post_id ): array {
 		return array(
 			'site'       => (string) get_bloginfo( 'name' ),
 			'post_title' => $post_id > 0 ? (string) get_the_title( $post_id ) : '',

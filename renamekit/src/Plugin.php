@@ -43,6 +43,11 @@ final class Plugin {
 			( new Notices() )->register();
 		}
 
+		// The premium folder exists only in the Pro build.
+		if ( class_exists( 'RenameKit\\Premium\\Plugin' ) ) {
+			\RenameKit\Premium\Plugin::boot();
+		}
+
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'renamekit', Commands::class );
 		}

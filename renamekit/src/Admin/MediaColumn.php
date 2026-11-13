@@ -64,7 +64,13 @@ final class MediaColumn {
 		if ( current_user_can( 'edit_post', (int) $post_id ) ) {
 			$link = get_edit_post_link( (int) $post_id );
 			if ( $link ) {
-				echo ' &middot; <a href="' . esc_url( $link ) . '">' . esc_html__( 'Rename', 'renamekit' ) . '</a>';
+				$file  = wp_basename( (string) get_attached_file( (int) $post_id ) );
+				$label = sprintf(
+					/* translators: %s: file name */
+					__( 'Rename %s', 'renamekit' ),
+					$file
+				);
+				echo ' &middot; <a href="' . esc_url( $link ) . '" aria-label="' . esc_attr( $label ) . '">' . esc_html__( 'Rename', 'renamekit' ) . '</a>';
 			}
 		}
 	}

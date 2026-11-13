@@ -1,9 +1,24 @@
 /**
  * Inline editing for the RenameKit alt-text report.
- * Loaded only on Media > RenameKit > Alt text.
+ * Loaded only on Media > RenameKit > Alt text. Messages come from PHP (renamekitAlt) so they are translated.
  */
 ( function () {
 	'use strict';
+
+	var strings = window.renamekitAlt || {};
+
+	// Keyboard and screen-reader users must not lose their place when a saved row leaves the list.
+	function moveFocusAway( row ) {
+		var neighbour = row.nextElementSibling || row.previousElementSibling;
+		var target = neighbour ? neighbour.querySelector( 'input[type="text"]:not([disabled]), button' ) : null;
+
+		if ( ! target ) {
+			target = document.getElementById( 'renamekit-count' );
+		}
+		if ( target ) {
+			target.focus();
+		}
+	}
 
 	document.addEventListener( 'click', function ( event ) {
 		var button = event.target.closest( '[data-renamekit-action]' );
@@ -36,6 +51,7 @@
 				if ( result && result.success && result.data.remove ) {
 					row.style.opacity = '0.4';
 					setTimeout( function () {
+						moveFocusAway( row );
 						row.remove();
 					}, 800 );
 				} else {
@@ -43,7 +59,7 @@
 				}
 			} )
 			.catch( function () {
-				status.textContent = 'Network error. Please try again.';
+				status.textContent = strings.networkError || '';
 				button.disabled = false;
 			} );
 	} );

@@ -42,7 +42,7 @@ final class NameBuilder {
 	 *
 	 * @param string               $filename Original file name.
 	 * @param array<string,mixed>  $settings Plugin settings (see Settings::defaults()).
-	 * @param array<string,string> $context  Raw token values: site, post_title, date.
+	 * @param array<string,string> $context  Raw token values keyed by token name (site, post_title, date, or any extra).
 	 * @return string
 	 */
 	public function build( string $filename, array $settings, array $context = array() ): string {
@@ -59,12 +59,13 @@ final class NameBuilder {
 		$ext        = false === $dot ? '' : substr( $clean_name, $dot + 1 );
 		$original   = false === $dot ? $clean_name : substr( $clean_name, 0, $dot );
 
-		$tokens = array(
-			'original' => $original,
-		);
-		foreach ( array( 'site', 'post_title', 'date' ) as $key ) {
-			$tokens[ $key ] = $this->sanitizer->clean_base( (string) ( $context[ $key ] ?? '' ) );
+		// Every context entry becomes a token, so extensions can add their own (the free plugin supplies
+		// site, post_title and date). {original} is always the cleaned original name.
+		$tokens = array();
+		foreach ( $context as $key => $value ) {
+			$tokens[ strtolower( (string) $key ) ] = $this->sanitizer->clean_base( (string) $value );
 		}
+		$tokens['original'] = $original;
 
 		$rendered = $this->renderer->render( $pattern, $tokens );
 		$slug     = $this->sanitizer->clean_base( $rendered );

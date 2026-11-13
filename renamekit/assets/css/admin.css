@@ -1,0 +1,136 @@
+/**
+ * RenameKit admin screens (Media > RenameKit).
+ *
+ * Loaded only on that screen. The accent colour comes from WordPress (--wp-admin-theme-color), so it follows
+ * whichever admin colour scheme the user picked.
+ */
+
+.renamekit-screen {
+	--rk-track: #dcdcde;
+	--rk-code-bg: #f6f7f7;
+	--rk-muted: #50575e;
+	--rk-rule: #c3c4c7;
+}
+
+/* Progress bar of a bulk job. */
+.renamekit-progress-track {
+	background: var(--rk-track);
+	border-radius: 3px;
+	height: 22px;
+	max-width: 640px;
+	overflow: hidden;
+}
+
+/* The bar is always full width and scaled, so animating it never triggers layout. */
+.renamekit-progress-bar {
+	background: var(--wp-admin-theme-color, #2271b1);
+	height: 100%;
+	transform-origin: left center;
+	transition: transform 0.3s ease;
+	width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.renamekit-progress-bar {
+		transition: none;
+	}
+}
+
+/* Code samples (server rules). */
+.renamekit-code {
+	background: var(--rk-code-bg);
+	overflow: auto;
+	padding: 10px;
+}
+
+/* Rows of buttons. */
+.renamekit-actions {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.renamekit-confirm {
+	margin-top: 1.5em;
+}
+
+.renamekit-status {
+	margin-left: 6px;
+}
+
+/* Long file names must never push a table wider than the screen. */
+.renamekit-responsive code {
+	overflow-wrap: anywhere;
+}
+
+.renamekit-screen select {
+	max-width: 100%;
+}
+
+/* Phones and small tablets: each table row becomes a card, so inputs and buttons get the full width. */
+@media (max-width: 782px) {
+	.renamekit-responsive thead {
+		clip: rect(1px, 1px, 1px, 1px);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		width: 1px;
+	}
+
+	.renamekit-responsive,
+	.renamekit-responsive tbody,
+	.renamekit-responsive tr,
+	.renamekit-responsive th,
+	.renamekit-responsive td {
+		display: block;
+		width: auto;
+	}
+
+	.renamekit-responsive tr {
+		border-bottom: 1px solid var(--rk-rule);
+		padding: 10px 12px;
+	}
+
+	.renamekit-responsive th,
+	.renamekit-responsive td {
+		border: 0;
+		padding: 6px 0;
+	}
+
+	/* Each value is introduced by its column name, which the hidden header row no longer shows. */
+	.renamekit-responsive [data-label]::before {
+		color: var(--rk-muted);
+		content: attr(data-label);
+		display: block;
+		font-size: 12px;
+		font-weight: 600;
+		margin-bottom: 2px;
+	}
+
+	.renamekit-responsive input[type="text"],
+	.renamekit-responsive input.large-text {
+		box-sizing: border-box;
+		min-height: 44px;
+		width: 100%;
+	}
+
+	/* Every control on these screens is at least 44px tall on a phone, including the filter bar and settings forms. */
+	.renamekit-screen .button,
+	.renamekit-screen .nav-tab,
+	.renamekit-screen select,
+	.renamekit-screen input[type="text"],
+	.renamekit-screen input[type="search"],
+	.renamekit-screen input[type="number"] {
+		min-height: 44px;
+	}
+
+	.renamekit-responsive .button {
+		margin: 4px 8px 4px 0;
+	}
+
+	.renamekit-screen .nav-tab {
+		align-items: center;
+		display: inline-flex;
+	}
+}
