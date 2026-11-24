@@ -7,6 +7,7 @@
 
 namespace RenameKit\Premium\Bulk;
 
+use RenameKit\Premium\Ai\SuggestionService;
 use RenameKit\Premium\Licensing\License;
 use RenameKit\Rename\RenameService;
 use Throwable;
@@ -102,6 +103,13 @@ class Runner {
 
 				$this->process( $job, $item );
 				++$processed;
+
+				// A run can pause itself (no credits left, consent withdrawn) or be cancelled while it works.
+				$fresh = $this->jobs->get( $job_id );
+				if ( null === $fresh || 'running' !== $fresh->status ) {
+					$this->jobs->release( array_map( 'intval', wp_list_pluck( array_slice( $items, $index + 1 ), 'id' ) ) );
+					break;
+				}
 			}
 
 			$counts = $this->jobs->counts( $job_id );
@@ -133,12 +141,46 @@ class Runner {
 		try {
 			if ( 'undo' === $job->type ) {
 				$this->process_undo( $item );
+			} elseif ( 'suggest' === $job->type ) {
+				$this->process_suggest( $job, $item );
 			} else {
 				$this->process_rename( (int) $job->id, $item );
 			}
 		} catch ( Throwable $e ) {
 			$this->jobs->mark( (int) $item->id, 'failed', $e->getMessage() );
 		}
+	}
+
+	/**
+	 * Ask the suggestion service about one image. Nothing is applied; the suggestion waits for review.
+	 *
+	 * Problems that need the owner (no credits, consent withdrawn) or that are probably temporary (service
+	 * unreachable, rate limit) pause the whole job with the reason, instead of failing every remaining image.
+	 *
+	 * @param object $job  Job row.
+	 * @param object $item Item row (ref_id is the attachment).
+	 */
+	private function process_suggest( object $job, object $item ): void {
+		$result = ( new SuggestionService() )->request( (int) $item->ref_id );
+
+		if ( $result instanceof WP_Error ) {
+			$pausing = array_merge( SuggestionService::STOP_CODES, array( 'rate_limited', 'service_unreachable', 'service_error', 'provider_error' ) );
+			if ( in_array( $result->get_error_code(), $pausing, true ) ) {
+				$this->jobs->release( array( (int) $item->id ) );
+				$this->jobs->set_note( (int) $job->id, $result->get_error_message() );
+				$this->jobs->set_status( (int) $job->id, 'paused' );
+				return;
+			}
+
+			$this->jobs->mark( (int) $item->id, 'failed', $result->get_error_message() );
+			return;
+		}
+
+		$this->jobs->mark(
+			(int) $item->id,
+			'done',
+			! empty( $result['existing'] ) ? __( 'A suggestion was already waiting for review.', 'renamekit' ) : __( 'Suggestion ready for review.', 'renamekit' )
+		);
 	}
 
 	/**

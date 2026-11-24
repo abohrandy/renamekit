@@ -315,7 +315,7 @@ final class BulkScreen {
 				<?php foreach ( $jobs as $job ) : ?>
 					<tr>
 						<td data-label="<?php esc_attr_e( 'Job', 'renamekit' ); ?>"><a href="<?php echo esc_url( $this->url( array( 'job' => (int) $job->id ) ) ); ?>">#<?php echo esc_html( (string) $job->id ); ?></a></td>
-						<td data-label="<?php esc_attr_e( 'Type', 'renamekit' ); ?>"><?php echo 'undo' === $job->type ? esc_html__( 'Undo', 'renamekit' ) : esc_html__( 'Rename', 'renamekit' ); ?></td>
+						<td data-label="<?php esc_attr_e( 'Type', 'renamekit' ); ?>"><?php echo esc_html( $this->type_label( (string) $job->type ) ); ?></td>
 						<td data-label="<?php esc_attr_e( 'Started (UTC)', 'renamekit' ); ?>"><?php echo esc_html( $job->created_at ); ?></td>
 						<td data-label="<?php esc_attr_e( 'Images', 'renamekit' ); ?>"><?php echo esc_html( (string) $job->total ); ?></td>
 						<td data-label="<?php esc_attr_e( 'Status', 'renamekit' ); ?>"><?php echo esc_html( $this->status_label( (string) $job->status ) ); ?></td>
@@ -470,7 +470,7 @@ final class BulkScreen {
 					/* translators: 1: job number, 2: "Rename" or "Undo" */
 					__( 'Bulk job #%1$d (%2$s)', 'renamekit' ),
 					$job_id,
-					'undo' === $job->type ? __( 'undo', 'renamekit' ) : __( 'rename', 'renamekit' )
+					strtolower( $this->type_label( (string) $job->type ) )
 				)
 			);
 			?>
@@ -485,6 +485,29 @@ final class BulkScreen {
 				<?php echo esc_html( $this->summary( $counts, $status ) ); ?>
 			</p>
 		</div>
+
+		<?php $note = $jobs->note_of( $job ); ?>
+		<?php if ( 'paused' === $status && '' !== $note ) : ?>
+			<p class="notice notice-warning inline"><?php echo esc_html( $note ); ?></p>
+		<?php endif; ?>
+
+		<?php if ( 'suggest' === $job->type ) : ?>
+			<p>
+				<a href="
+				<?php
+				echo esc_url(
+					add_query_arg(
+						array(
+							'page' => self::PAGE,
+							'tab'  => 'ai',
+						),
+						admin_url( 'upload.php' )
+					)
+				);
+				?>
+							"><?php esc_html_e( 'Review the suggestions', 'renamekit' ); ?></a>
+			</p>
+		<?php endif; ?>
 
 		<form method="post" class="renamekit-actions" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="renamekit_bulk_control" />
@@ -547,6 +570,22 @@ final class BulkScreen {
 			),
 			self::summary_template()
 		);
+	}
+
+	/**
+	 * Human label for a job type.
+	 *
+	 * @param string $type rename, undo or suggest.
+	 * @return string
+	 */
+	private function type_label( string $type ): string {
+		if ( 'undo' === $type ) {
+			return __( 'Undo', 'renamekit' );
+		}
+		if ( 'suggest' === $type ) {
+			return __( 'AI suggestions', 'renamekit' );
+		}
+		return __( 'Rename', 'renamekit' );
 	}
 
 	/**

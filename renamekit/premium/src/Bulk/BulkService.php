@@ -120,6 +120,50 @@ class BulkService {
 	}
 
 	/**
+	 * Start a background job that asks the suggestion service about many images. Suggestions wait for review;
+	 * nothing is renamed or described until a person approves it. At most $max_credits images are included,
+	 * which is the spending limit for the run.
+	 *
+	 * @param int[] $attachment_ids Attachments.
+	 * @param int   $max_credits    Most credits this run may use.
+	 * @return int|WP_Error Job ID.
+	 */
+	public function start_suggest( array $attachment_ids, int $max_credits ) {
+		if ( ! License::is_active() ) {
+			return new WP_Error( 'no_licence', __( 'AI suggestions need an active RenameKit Pro licence.', 'renamekit' ) );
+		}
+
+		$not_ready = ( new \RenameKit\Premium\Ai\ApiClient() )->not_ready();
+		if ( null !== $not_ready ) {
+			return $not_ready;
+		}
+
+		$ids = array();
+		foreach ( array_unique( array_map( 'intval', $attachment_ids ) ) as $id ) {
+			if ( $id > 0 && wp_attachment_is_image( $id ) && 'image/svg+xml' !== get_post_mime_type( $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		$ids = array_slice( $ids, 0, max( 1, $max_credits ) );
+		if ( array() === $ids ) {
+			return new WP_Error( 'nothing_to_do', __( 'None of the selected files are images that can be described.', 'renamekit' ) );
+		}
+
+		$items = array();
+		foreach ( $ids as $id ) {
+			$items[] = array( $id, '' );
+		}
+
+		$job_id = $this->jobs->create( 'suggest', $items, array( 'max_credits' => $max_credits ) );
+		if ( 0 === $job_id ) {
+			return new WP_Error( 'job_failed', __( 'The job could not be created.', 'renamekit' ) );
+		}
+
+		$this->scheduler->schedule( $job_id );
+		return $job_id;
+	}
+
+	/**
 	 * Start a job that undoes every rename a finished job made.
 	 *
 	 * @param int $rename_job_id The rename job to reverse.

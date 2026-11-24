@@ -31,4 +31,21 @@ final class License {
 		 */
 		return (bool) apply_filters( 'renamekit_pro_active', $forced );
 	}
+
+	/**
+	 * The licence key, sent once to the suggestion service to get a token. A stub until Freemius provides it:
+	 * the RENAMEKIT_LICENSE_KEY constant or the renamekit_license_key filter.
+	 *
+	 * @return string
+	 */
+	public static function key(): string {
+		$key = defined( 'RENAMEKIT_LICENSE_KEY' ) ? (string) RENAMEKIT_LICENSE_KEY : '';
+
+		/**
+		 * The licence key for this site.
+		 *
+		 * @param string $key Key.
+		 */
+		return (string) apply_filters( 'renamekit_license_key', $key );
+	}
 }

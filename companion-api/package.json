@@ -1,0 +1,21 @@
+{
+	"name": "renamekit-companion-api",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Companion API for RenameKit Pro: AI file-name and alt-text suggestions with a credit ledger.",
+	"type": "module",
+	"license": "GPL-2.0-or-later",
+	"engines": {
+		"node": ">=22.13"
+	},
+	"scripts": {
+		"start": "node --no-warnings src/server.ts",
+		"test": "node --no-warnings --test \"test/*.test.ts\"",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "^22.0.0",
+		"typescript": "^5.6.0"
+	}
+}
+

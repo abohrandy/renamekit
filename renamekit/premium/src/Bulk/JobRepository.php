@@ -103,6 +103,37 @@ class JobRepository {
 	}
 
 	/**
+	 * Remember why a job paused itself, so the owner can be told.
+	 *
+	 * @param int    $job_id Job ID.
+	 * @param string $note   Reason.
+	 */
+	public function set_note( int $job_id, string $note ): void {
+		global $wpdb;
+
+		$job = $this->get( $job_id );
+		if ( null === $job ) {
+			return;
+		}
+
+		$options         = json_decode( (string) $job->options, true );
+		$options         = is_array( $options ) ? $options : array();
+		$options['note'] = substr( $note, 0, 300 );
+		$wpdb->update( Installer::jobs_table(), array( 'options' => (string) wp_json_encode( $options ) ), array( 'id' => $job_id ) );
+	}
+
+	/**
+	 * The note saved with set_note(), or ''.
+	 *
+	 * @param object $job Job row.
+	 * @return string
+	 */
+	public function note_of( object $job ): string {
+		$options = json_decode( (string) $job->options, true );
+		return is_array( $options ) && isset( $options['note'] ) ? (string) $options['note'] : '';
+	}
+
+	/**
 	 * Item counts by status.
 	 *
 	 * @param int $job_id Job ID.

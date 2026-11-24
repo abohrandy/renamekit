@@ -75,4 +75,21 @@ Redirects
 Known limits
 - The preview's "used in" figure is an estimate from one pass over the database; the rename itself is exact.
 - One bulk run covers up to 10,000 images (filter `renamekit_bulk_max_items`); run again for the rest.
-- Freemius wiring, plan mapping (Solo, Plus, Agency) and the credit ledger are not done yet.
+- Freemius wiring and plan mapping (Solo, Plus, Agency) are not done yet.
+
+## Implementation notes: AI suggestions and credits (FR-8, FR-9)
+
+Plugin side (Pro, `premium/src/Ai`)
+- Off until the owner reads the consent card on the AI suggestions tab and agrees (`wp renamekit ai consent on --yes` from the command line). Before that, no request is made at all. Turning it off forgets the token.
+- What is sent: the licence key and a one-way fingerprint of the site address (once, to get a short-lived token); then per suggestion a request id, the language, the output type and a copy of the image of at most 1024 px on the long edge, re-encoded as JPEG with metadata removed. Never the site address, file path, user names or post content. The service does not keep the image.
+- A suggestion waits in the review queue (table `renamekit_suggestions`) and changes nothing until a person approves it, choosing one of three file names (or their own) and the alt text. "Apply automatically" exists but is off by default.
+- Approving renames first; if the rename fails nothing else changes. The request is written down before the service is called, and a retry after a lost answer reuses the same request id, so it is never charged twice.
+- Bulk: the Media Library action "Suggest with AI" and the AI tab open a confirm page showing the most credits the run may use. The background job pauses (not fails) when credits run out, consent is withdrawn or the service is down, and resumes when fixed.
+- Command line: `wp renamekit ai credits|suggest <ids>|pending|approve <id> [--name=] [--alt=]|consent on|off`.
+
+Companion API (`companion-api/`, Node 24, no runtime dependencies)
+- Site tokens (HMAC, 1 hour), per-site rate limit, a credit ledger in SQLite: monthly allowance with no rollover plus bought top-up credits that do not expire, spent allowance first. One credit per suggestion; a repeated request id is free. Site limit per plan.
+- Vision providers sit behind one interface: a fake for tests and an Anthropic adapter. The Anthropic adapter has not been run against the live service yet (no key).
+- Tests: 35, including the 100-suggestion ledger proof for FR-9; the plugin side has an integration test of the same against a mocked service.
+
+Still open: choose the production vision provider and measure cost on 100 real images; host the API; Freemius plan to monthly allowance mapping; privacy policy and terms addresses (filters `renamekit_privacy_url`, `renamekit_terms_url`).

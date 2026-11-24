@@ -12,7 +12,7 @@ namespace RenameKit\Premium\Db;
  */
 final class Installer {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 	const OPTION     = 'renamekit_pro_db_version';
 
 	/**
@@ -43,6 +43,16 @@ final class Installer {
 	public static function items_table(): string {
 		global $wpdb;
 		return $wpdb->prefix . 'renamekit_bulk_items';
+	}
+
+	/**
+	 * AI suggestion table name.
+	 *
+	 * @return string
+	 */
+	public static function suggestions_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'renamekit_suggestions';
 	}
 
 	/**
@@ -97,6 +107,27 @@ final class Installer {
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			KEY job_status (job_id,status)
+		) {$charset};"
+		);
+
+		$suggestions = self::suggestions_table();
+		dbDelta(
+			"CREATE TABLE {$suggestions} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			attachment_id bigint(20) unsigned NOT NULL,
+			request_id varchar(64) NOT NULL,
+			mode varchar(10) NOT NULL DEFAULT 'both',
+			status varchar(12) NOT NULL DEFAULT 'requesting',
+			candidates longtext NOT NULL,
+			alt text NOT NULL,
+			chosen_name varchar(255) NOT NULL DEFAULT '',
+			error varchar(255) NOT NULL DEFAULT '',
+			created_at datetime NOT NULL,
+			decided_at datetime DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY request_id (request_id),
+			KEY attachment_status (attachment_id,status),
+			KEY status_id (status,id)
 		) {$charset};"
 		);
 

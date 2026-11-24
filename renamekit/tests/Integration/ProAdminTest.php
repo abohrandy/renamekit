@@ -76,7 +76,7 @@ final class ProAdminTest extends WP_Ajax_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( array( 'upload', 'alt', 'bulk', 'rules', 'redirects', 'log' ), array_keys( $tabs ) );
+		$this->assertSame( array( 'upload', 'alt', 'bulk', 'ai', 'credits', 'rules', 'redirects', 'log' ), array_keys( $tabs ) );
 	}
 
 	public function test_only_the_redirects_tab_remains_after_the_licence_lapses(): void {

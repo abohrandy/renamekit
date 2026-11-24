@@ -7,7 +7,10 @@
 
 namespace RenameKit\Premium;
 
+use RenameKit\Premium\Admin\AiScreen;
 use RenameKit\Premium\Admin\BulkScreen;
+use RenameKit\Premium\Admin\MediaBulkAction;
+use RenameKit\Premium\Cli\AiCommands;
 use RenameKit\Premium\Admin\RedirectsScreen;
 use RenameKit\Premium\Admin\RulesScreen;
 use RenameKit\Premium\Bulk\Scheduler;
@@ -39,7 +42,13 @@ final class Plugin {
 			( new BulkScreen() )->register();
 			( new RulesScreen() )->register();
 			( new RedirectsScreen() )->register();
+			( new AiScreen() )->register();
+			( new MediaBulkAction() )->register();
 			add_filter( 'renamekit_settings_tabs', array( self::class, 'add_tabs' ) );
+		}
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'renamekit ai', AiCommands::class );
 		}
 	}
 
@@ -54,8 +63,10 @@ final class Plugin {
 		$tabs = (array) $tabs;
 
 		if ( License::is_active() ) {
-			$tabs['bulk']  = __( 'Bulk rename', 'renamekit' );
-			$tabs['rules'] = __( 'Name rules', 'renamekit' );
+			$tabs['bulk']    = __( 'Bulk rename', 'renamekit' );
+			$tabs['ai']      = __( 'AI suggestions', 'renamekit' );
+			$tabs['credits'] = __( 'Credits', 'renamekit' );
+			$tabs['rules']   = __( 'Name rules', 'renamekit' );
 		}
 		$tabs['redirects'] = __( 'Redirects', 'renamekit' );
 

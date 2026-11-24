@@ -1,0 +1,5 @@
+{
+	"DEV-LICENSE-SOLO": { "accountId": "acct_dev_solo", "plan": "solo" },
+	"DEV-LICENSE-PLUS": { "accountId": "acct_dev_plus", "plan": "plus" },
+	"DEV-LICENSE-AGENCY": { "accountId": "acct_dev_agency", "plan": "agency" }
+}
