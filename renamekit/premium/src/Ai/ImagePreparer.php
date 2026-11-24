@@ -54,8 +54,16 @@ final class ImagePreparer {
 		}
 
 		// Imagick keeps metadata unless told to drop it; GD never writes any.
+		// The method is protected in WordPress's Imagick editor, so call it from inside the object.
 		if ( method_exists( $editor, 'strip_meta' ) ) {
-			$editor->strip_meta();
+			$strip = \Closure::bind(
+				static function ( $editor ) {
+					$editor->strip_meta();
+				},
+				null,
+				get_class( $editor )
+			);
+			$strip( $editor );
 		}
 
 		foreach ( array( 80, 60, 40 ) as $quality ) {
