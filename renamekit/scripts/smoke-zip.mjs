@@ -39,7 +39,8 @@ function listZip( file ) {
 
 const container = () => {
 	const names = run( 'docker', [ 'ps', '--format', '{{.Names}}' ] ).out.split( /\r?\n/ );
-	return names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) );
+	// Several plugins share this machine's wp-env setup; use only the environment that has RenameKit mounted.
+	return names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) && run( 'docker', [ 'exec', n, 'test', '-f', '/var/www/html/wp-content/plugins/renamekit/renamekit.php' ] ).status === 0 );
 };
 
 let cli = null;
