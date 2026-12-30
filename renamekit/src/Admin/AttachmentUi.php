@@ -39,10 +39,12 @@ final class AttachmentUi {
 		$ext = (string) pathinfo( (string) get_post_meta( $post->ID, '_wp_attached_file', true ), PATHINFO_EXTENSION );
 
 		$fields['renamekit_name'] = array(
-			'label' => __( 'File name', 'renamekit' ),
-			'input' => 'text',
-			'value' => ( new RenameService() )->current_stem( $post->ID ),
-			'helps' => sprintf(
+			'label'        => __( 'File name', 'renamekit' ),
+			'input'        => 'text',
+			'value'        => ( new RenameService() )->current_stem( $post->ID ),
+			// The edit screen has its own "Rename file" box, and two boxes can reverse each other.
+			'show_in_edit' => false,
+			'helps'        => sprintf(
 				/* translators: %s: file extension */
 				__( 'Renames the file and updates the places that use it. The .%s ending stays. You can undo this.', 'renamekit' ),
 				$ext
@@ -64,7 +66,7 @@ final class AttachmentUi {
 			return $post;
 		}
 
-		$error = $this->rename_if_changed( (int) $post['ID'], (string) wp_unslash( $attachment['renamekit_name'] ) );
+		$error = $this->rename_if_changed( (int) $post['ID'], sanitize_text_field( wp_unslash( (string) $attachment['renamekit_name'] ) ) );
 		if ( null !== $error ) {
 			$post['errors']['renamekit_name']['errors'][] = $error;
 		}

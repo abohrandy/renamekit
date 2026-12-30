@@ -278,7 +278,10 @@ final class AltTextReport {
 
 		$months = array();
 		foreach ( (array) $rows as $ym ) {
-			$months[ (string) $ym ] = wp_date( 'F Y', (int) strtotime( substr( (string) $ym, 0, 4 ) . '-' . substr( (string) $ym, 4, 2 ) . '-01' ) );
+			// post_date is already in the site's time zone, so build and format the label in UTC. Formatting in the
+			// site zone would move 1 December 00:00 back to 30 November for sites west of UTC.
+			$stamp                  = gmmktime( 0, 0, 0, (int) substr( (string) $ym, 4, 2 ), 1, (int) substr( (string) $ym, 0, 4 ) );
+			$months[ (string) $ym ] = wp_date( 'F Y', $stamp, new \DateTimeZone( 'UTC' ) );
 		}
 
 		set_transient( self::MONTHS_CACHE, $months, 12 * HOUR_IN_SECONDS );

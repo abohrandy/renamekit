@@ -116,6 +116,8 @@ final class UploadCleanerTest extends WP_UnitTestCase {
 
 	public function test_fr2_pattern_tokens_render(): void {
 		update_option( Settings::OPTION, array( 'pattern' => '{site}-{post_title}-{date}' ) );
+		// The post title is used only for someone who may edit that post.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$post                = self::factory()->post->create( array( 'post_title' => 'Summer Sale' ) );
 		$_REQUEST['post_id'] = $post;
 

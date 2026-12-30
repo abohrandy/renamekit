@@ -715,7 +715,7 @@ final class RenameService {
 					$files[] = $candidate;
 				}
 			}
-		}
+		}//end foreach
 
 		return array_values( array_unique( $files ) );
 	}
@@ -737,12 +737,12 @@ final class RenameService {
 	 *
 	 * @param string   $name Image name without its extension.
 	 * @param string   $ext  Extension of the image being renamed.
-	 * @param string[] $list File names in the folder.
+	 * @param string[] $names File names in the folder.
 	 * @return bool
 	 */
-	private function bare_copy_is_unambiguous( string $name, string $ext, array $list ): bool {
+	private function bare_copy_is_unambiguous( string $name, string $ext, array $names ): bool {
 		$own = strtolower( $ext );
-		foreach ( $list as $entry ) {
+		foreach ( $names as $entry ) {
 			if ( 0 !== strpos( $entry, $name . '.' ) ) {
 				continue;
 			}

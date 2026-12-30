@@ -26,6 +26,7 @@ function renamekit_uninstall_site(): void {
 
 	delete_option( 'renamekit_settings' );
 	delete_option( 'renamekit_db_version' );
+	delete_transient( 'renamekit_months' );
 
 	// Per-attachment locks and queued notices.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -37,7 +38,13 @@ function renamekit_uninstall_site(): void {
 }
 
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $renamekit_site_id ) {
+	// 'number' => 0 lists every site; the default stops at 100 and would leave larger networks half cleaned.
+	foreach ( get_sites(
+		array(
+			'fields' => 'ids',
+			'number' => 0,
+		)
+	) as $renamekit_site_id ) {
 		switch_to_blog( (int) $renamekit_site_id );
 		renamekit_uninstall_site();
 		restore_current_blog();

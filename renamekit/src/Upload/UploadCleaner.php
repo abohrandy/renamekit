@@ -59,6 +59,11 @@ final class UploadCleaner {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.NonceVerification.Missing
 		$post_id = isset( $_REQUEST['post_id'] ) ? absint( wp_unslash( $_REQUEST['post_id'] ) ) : 0;
 
+		// Use the post only for someone who may edit it, so a private or draft title cannot end up in a file name.
+		if ( $post_id > 0 && ! current_user_can( 'edit_post', $post_id ) ) {
+			$post_id = 0;
+		}
+
 		/**
 		 * Extra name tokens for an upload. Return the array with more entries (token name => raw value).
 		 *

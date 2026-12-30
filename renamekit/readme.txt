@@ -25,7 +25,7 @@ Cameras and phones produce file names like `IMG_9402.jpg`, and most uploads have
 
 * Open an image in the Media Library, type a new name and click Update.
 * The original file and every generated size are renamed together, including scaled and retina copies and WebP or AVIF files next to them.
-* Links are updated in post content, excerpts, post meta and options, including data stored by page builders. The plugin never runs a blind find and replace.
+* Links are updated in posts and pages (content and excerpts), post meta and options, including data stored by page builders. Comments, category and user fields, and the tables of other plugins are not searched. The plugin never runs a blind find and replace.
 * If anything goes wrong, everything is put back automatically.
 * Every rename is recorded under Media > RenameKit > Log, and one click on Undo restores the files and the links. Edits you made to your content after the rename are kept. Log entries are kept for 30 days by default.
 * Renaming is switched off, with a clear message, when media is offloaded to a cloud service or the file is outside the uploads folder.
@@ -54,11 +54,11 @@ RenameKit does not send any data to external services. Back up your site before 
 
 = Will renaming break my images? =
 
-RenameKit updates the file, all its sizes, the media record and every place in your content that uses it, and it can undo the change. It refuses to run when it cannot do so safely, for example when media is stored on a cloud service.
+RenameKit updates the file, all its sizes, the media record and the links in your posts, pages, post meta and options, and it can undo the change. Comments, category and user fields, and the tables of other plugins are not searched, so an image linked only there will need its link fixed by hand. It refuses to run when it cannot do so safely, for example when media is stored on a cloud service.
 
 = Which page builders are supported? =
 
-Links are updated wherever they are stored in the database, including the data formats used by Elementor, Divi, Bricks, Beaver Builder and the block editor. Page builders that keep generated CSS files may need their cache cleared; RenameKit does this for the ones it recognises.
+Links are updated in posts, pages, post meta and options, including the data formats used by Elementor, Divi, Bricks, Beaver Builder and the block editor. Page builder data kept in other tables, comments, and category and user fields are not searched. Page builders that keep generated CSS files may need their cache cleared; RenameKit does this for the ones it recognises.
 
 = Does it rename files that are already in my media library in bulk? =
 
