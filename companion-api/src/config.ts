@@ -30,21 +30,21 @@ function num( value: string | undefined, fallback: number ): number {
 }
 
 export function loadConfig( env: Record<string, string | undefined> = process.env ): Config {
-	const provider = env.RENAMEKIT_PROVIDER === 'anthropic' ? 'anthropic' : 'fake';
+	const provider = env.REELAS_IMAGE_RENAMER_PROVIDER === 'anthropic' ? 'anthropic' : 'fake';
 
 	return {
 		port: num( env.PORT, 8787 ),
-		dbPath: env.RENAMEKIT_DB ?? 'renamekit-ledger.sqlite',
-		tokenSecret: env.RENAMEKIT_TOKEN_SECRET ?? '',
-		adminKey: env.RENAMEKIT_ADMIN_KEY ?? '',
-		tokenTtlSeconds: num( env.RENAMEKIT_TOKEN_TTL, 24 * 3600 ),
-		maxImageBytes: num( env.RENAMEKIT_MAX_IMAGE_BYTES, 1.5 * 1024 * 1024 ),
-		rateLimitPerMinute: num( env.RENAMEKIT_RATE_LIMIT, 60 ),
+		dbPath: env.REELAS_IMAGE_RENAMER_DB ?? 'reelas-image-renamer-ledger.sqlite',
+		tokenSecret: env.REELAS_IMAGE_RENAMER_TOKEN_SECRET ?? '',
+		adminKey: env.REELAS_IMAGE_RENAMER_ADMIN_KEY ?? '',
+		tokenTtlSeconds: num( env.REELAS_IMAGE_RENAMER_TOKEN_TTL, 24 * 3600 ),
+		maxImageBytes: num( env.REELAS_IMAGE_RENAMER_MAX_IMAGE_BYTES, 1.5 * 1024 * 1024 ),
+		rateLimitPerMinute: num( env.REELAS_IMAGE_RENAMER_RATE_LIMIT, 60 ),
 		provider,
 		anthropicApiKey: env.ANTHROPIC_API_KEY ?? '',
-		anthropicModel: env.RENAMEKIT_ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
+		anthropicModel: env.REELAS_IMAGE_RENAMER_ANTHROPIC_MODEL ?? 'claude-haiku-5-5',
 		anthropicInputUsdPerMTok: num( env.ANTHROPIC_INPUT_USD_PER_MTOK, 0 ),
 		anthropicOutputUsdPerMTok: num( env.ANTHROPIC_OUTPUT_USD_PER_MTOK, 0 ),
-		licensesFile: env.RENAMEKIT_LICENSES_FILE ?? 'licenses.dev.json',
+		licensesFile: env.REELAS_IMAGE_RENAMER_LICENSES_FILE ?? 'licenses.dev.json',
 	};
 }

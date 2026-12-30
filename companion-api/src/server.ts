@@ -10,11 +10,11 @@ import type { VisionProvider } from './providers/types.ts';
 const config = loadConfig();
 
 if ( config.tokenSecret.length < 32 ) {
-	if ( process.env.RENAMEKIT_DEV === '1' ) {
+	if ( process.env.REELAS_IMAGE_RENAMER_DEV === '1' ) {
 		config.tokenSecret = randomBytes( 32 ).toString( 'hex' );
-		console.warn( 'RENAMEKIT_DEV=1: using a random token secret. Tokens stop working when the server restarts.' );
+		console.warn( 'REELAS_IMAGE_RENAMER_DEV=1: using a random token secret. Tokens stop working when the server restarts.' );
 	} else {
-		console.error( 'Set RENAMEKIT_TOKEN_SECRET to a random string of at least 32 characters (or RENAMEKIT_DEV=1 for local use).' );
+		console.error( 'Set REELAS_IMAGE_RENAMER_TOKEN_SECRET to a random string of at least 32 characters (or REELAS_IMAGE_RENAMER_DEV=1 for local use).' );
 		process.exit( 1 );
 	}
 }
@@ -22,7 +22,7 @@ if ( config.tokenSecret.length < 32 ) {
 let provider: VisionProvider;
 if ( config.provider === 'anthropic' ) {
 	if ( config.anthropicApiKey === '' ) {
-		console.error( 'RENAMEKIT_PROVIDER=anthropic needs ANTHROPIC_API_KEY.' );
+		console.error( 'REELAS_IMAGE_RENAMER_PROVIDER=anthropic needs ANTHROPIC_API_KEY.' );
 		process.exit( 1 );
 	}
 	provider = new AnthropicProvider( {
@@ -40,7 +40,7 @@ const ledger = new Ledger( config.dbPath );
 const { server } = createApp( { config, ledger, verifier: StaticLicenseVerifier.fromFile( config.licensesFile ), provider } );
 
 server.listen( config.port, () => {
-	console.log( `RenameKit companion API listening on port ${ config.port } (provider: ${ provider.name }).` );
+	console.log( `Reelas Image Renamer companion API listening on port ${ config.port } (provider: ${ provider.name }).` );
 } );
 
 for ( const signal of [ 'SIGINT', 'SIGTERM' ] as const ) {

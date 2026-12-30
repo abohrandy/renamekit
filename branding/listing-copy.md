@@ -1,15 +1,15 @@
-# RenameKit — listing copy
+# Reelas Image Renamer — listing copy
 
 **Publisher:** Reelas Technologies  
-**Product title:** RenameKit  
-**Working slug:** `renamekit`  
+**Product title:** Reelas Image Renamer  
+**Slug:** `reelas-image-renamer`  
 **Tagline:** Clean filenames. Easy undo.
 
 ## Short description
 Tidy image filenames on upload, rename existing Media Library images with an undo log, and spot missing alt text.
 
 ## Product overview
-A camera filename tells you little about the picture. RenameKit cleans up filenames as you upload new images and lets you rename existing images one at a time. Open the rename log to undo a change, or use the alt-text report to see which images need a description.
+A camera filename tells you little about the picture. Reelas Image Renamer cleans up filenames as you upload new images and lets you rename existing images one at a time. Open the rename log to undo a change, or use the alt-text report to see which images need a description.
 
 ## Features
 - Clean new upload filenames automatically.
@@ -24,7 +24,7 @@ Capture these on a staging site with fictional content. They are shot directions
 3. Show the same image being restored from the undo log.
 
 ## Before publishing
-- Another desktop file-renaming product already uses RenameKit: https://renamekit.app/about. Use artwork locally; settle the public name and slug before publishing.
+- The name and slug were chosen to avoid existing products with similar names (see the naming history in PRD-ADDENDUM.md). Confirm the slug is free on WordPress.org before submitting.
 - Do not offer cloud-offloaded media renaming. Do not advertise bulk renaming, AI-generated alt text or paid functionality as live until the appropriate build and license flow pass a sandbox test.
 - Confirm store, publisher and support details. Use the square icon in Freemius; use the banner and small icons if listing on WordPress.org.
 - Add real screenshots and verify the exact distributed ZIP. Pricing, checkout, and public publication are out of scope for this kit.

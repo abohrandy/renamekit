@@ -14,7 +14,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: renamekit
+    working-directory: reelas-image-renamer
 
 jobs:
   static:
@@ -69,7 +69,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: renamekit/package-lock.json
+          cache-dependency-path: reelas-image-renamer/package-lock.json
       - run: composer install --no-interaction --no-progress
       - run: npm ci
       - name: Select WordPress and PHP versions
@@ -158,7 +158,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: renamekit/package-lock.json
+          cache-dependency-path: reelas-image-renamer/package-lock.json
       - run: composer install --no-interaction --no-progress
       - run: npm ci
       - run: npx wp-env start
@@ -167,7 +167,7 @@ jobs:
         if: always()
         with:
           name: e2e-report
-          path: renamekit/build/e2e-report.json
+          path: reelas-image-renamer/build/e2e-report.json
           if-no-files-found: warn
 
   scale:
@@ -184,7 +184,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: renamekit/package-lock.json
+          cache-dependency-path: reelas-image-renamer/package-lock.json
       - run: composer install --no-interaction --no-progress
       - run: npm ci
       - run: npx wp-env start
@@ -193,7 +193,7 @@ jobs:
         if: always()
         with:
           name: scale-report
-          path: renamekit/build/scale-report.json
+          path: reelas-image-renamer/build/scale-report.json
           if-no-files-found: warn
 
   companion-api:
@@ -223,7 +223,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: renamekit/package-lock.json
+          cache-dependency-path: reelas-image-renamer/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npx wp-env start
@@ -231,7 +231,7 @@ jobs:
       - run: npm run plugin-check
       - uses: actions/upload-artifact@v4
         with:
-          name: renamekit-release
+          name: reelas-image-renamer-release
           path: |
-            renamekit/build/renamekit-*.zip
+            reelas-image-renamer/build/reelas-image-renamer-*.zip
           if-no-files-found: error
