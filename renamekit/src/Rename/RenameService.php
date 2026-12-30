@@ -676,12 +676,37 @@ final class RenameService {
 		$this->collect_from_array( $meta, $prefix, $files );
 		$this->collect_from_array( $backups, $prefix, $files );
 
+		$absdir = $basedir . ( '' === $dir ? '' : '/' . $dir );
+		$list   = is_dir( $absdir ) ? scandir( $absdir ) : false;
+		$list   = is_array( $list ) ? $list : array();
+
+		// Thumbnails created by other plugins that are not in the metadata. They must have this image's own
+		// extension: logo-150x150.png belongs to logo.png, not to logo.jpg.
+		$main_ext = pathinfo( $rel, PATHINFO_EXTENSION );
+		if ( '' !== $main_ext ) {
+			$pattern = '/^' . preg_quote( $old_stem, '/' ) . '-\d+x\d+\.(?i:' . preg_quote( $main_ext, '/' ) . ')(?:\.(?:webp|avif))?$/';
+			foreach ( $list as $entry ) {
+				if ( 1 === preg_match( $pattern, $entry ) ) {
+					$files[] = $prefix . $entry;
+				}
+			}
+		}
+
 		// Format sidecars (photo.jpg.webp, photo.webp, photo.avif) and retina copies (photo@2x.jpg).
 		foreach ( $files as $file ) {
 			$info = pathinfo( $file );
 			$stem = ( '.' === $info['dirname'] ? '' : $info['dirname'] . '/' ) . $info['filename'];
 			$ext  = $info['extension'] ?? '';
-			$cand = array( $file . '.webp', $file . '.avif', $stem . '.webp', $stem . '.avif' );
+
+			// photo.jpg.webp and photo.jpg.avif carry the original extension, so they are always this image's.
+			$cand = array( $file . '.webp', $file . '.avif' );
+
+			// photo.webp and photo.avif could have been made from photo.jpg or from a photo.png beside it.
+			// Move them only when no other image format with the same name is in the folder.
+			if ( $this->is_modern_format( $ext ) || $this->bare_copy_is_unambiguous( $info['filename'], $ext, $list ) ) {
+				$cand[] = $stem . '.webp';
+				$cand[] = $stem . '.avif';
+			}
 			if ( '' !== $ext ) {
 				$cand[] = $stem . '@2x.' . $ext;
 			}
@@ -692,19 +717,42 @@ final class RenameService {
 			}
 		}
 
-		// Thumbnails created by other plugins that are not in the metadata.
-		$absdir = $basedir . ( '' === $dir ? '' : '/' . $dir );
-		$list   = is_dir( $absdir ) ? scandir( $absdir ) : false;
-		if ( is_array( $list ) ) {
-			$pattern = '/^' . preg_quote( $old_stem, '/' ) . '-\d+x\d+\.[A-Za-z0-9]+(?:\.(?:webp|avif))?$/';
-			foreach ( $list as $entry ) {
-				if ( 1 === preg_match( $pattern, $entry ) ) {
-					$files[] = $prefix . $entry;
-				}
-			}
-		}
-
 		return array_values( array_unique( $files ) );
+	}
+
+	/**
+	 * Whether an extension is a modern format that is normally a converted copy (WebP, AVIF).
+	 *
+	 * @param string $ext File extension.
+	 * @return bool
+	 */
+	private function is_modern_format( string $ext ): bool {
+		return in_array( strtolower( $ext ), array( 'webp', 'avif' ), true );
+	}
+
+	/**
+	 * Whether a bare format copy such as "logo.webp" can only belong to the image "logo.<ext>".
+	 *
+	 * It cannot when another image format with the same name (logo.png beside logo.jpg) is in the folder.
+	 *
+	 * @param string   $name Image name without its extension.
+	 * @param string   $ext  Extension of the image being renamed.
+	 * @param string[] $list File names in the folder.
+	 * @return bool
+	 */
+	private function bare_copy_is_unambiguous( string $name, string $ext, array $list ): bool {
+		$own = strtolower( $ext );
+		foreach ( $list as $entry ) {
+			if ( 0 !== strpos( $entry, $name . '.' ) ) {
+				continue;
+			}
+			$other = strtolower( substr( $entry, strlen( $name ) + 1 ) );
+			if ( 1 !== preg_match( '/^[a-z0-9]+$/', $other ) || $other === $own || $this->is_modern_format( $other ) ) {
+				continue;
+			}
+			return false;
+		}
+		return true;
 	}
 
 	/**
