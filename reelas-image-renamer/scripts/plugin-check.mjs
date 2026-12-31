@@ -1,9 +1,10 @@
 // Runs WordPress Plugin Check against the built release folder (not the dev tree).
 // Requires: wp-env running, and `npm run build` done first. Exits non-zero on any error.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findCliContainer } from './lib/wp-env.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const built = join( root, 'build', 'reelas-image-renamer' );
@@ -12,8 +13,7 @@ if ( ! existsSync( built ) ) {
 	process.exit( 2 );
 }
 
-const names = execFileSync( 'docker', [ 'ps', '--format', '{{.Names}}' ], { encoding: 'utf8' } ).split( /\r?\n/ );
-const cli = names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) );
+const cli = findCliContainer();
 if ( ! cli ) {
 	console.error( 'wp-env cli container not found. Run "npm run env:start".' );
 	process.exit( 2 );
@@ -41,5 +41,10 @@ console.log( output.trim() || 'Plugin Check reported nothing.' );
 // CSV rows look like: line,column,ERROR,code,"message",docs
 const errors = output.split( /\r?\n/ ).filter( ( l ) => /^\d+,\d+,ERROR,/.test( l ) );
 const warnings = output.split( /\r?\n/ ).filter( ( l ) => /^\d+,\d+,WARNING,/.test( l ) );
-console.log( `\nPlugin Check: ${ errors.length } error(s), ${ warnings.length } warning(s).` );
+if ( res.status !== 0 && errors.length === 0 ) {
+	// A missing Plugin Check plugin or a crash also exits non-zero with no CSV rows: say so instead of printing "0 errors".
+	console.log( '\nPlugin Check did not complete (see the output above). This is not a pass.' );
+} else {
+	console.log( `\nPlugin Check: ${ errors.length } error(s), ${ warnings.length } warning(s).` );
+}
 process.exit( res.status !== 0 || errors.length > 0 ? 1 : 0 );

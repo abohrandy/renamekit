@@ -10,6 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findCliContainer } from './lib/wp-env.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const api = resolve( root, '..', 'companion-api' );
@@ -33,9 +34,8 @@ let server = null;
 let exitCode = 0;
 
 try {
-	const names = run( 'docker', [ 'ps', '--format', '{{.Names}}' ] ).out.split( /\r?\n/ );
-	// Several plugins share this machine's wp-env setup; use only the environment that has Reelas Image Renamer mounted.
-	const cli = names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) && run( 'docker', [ 'exec', n, 'test', '-f', '/var/www/html/wp-content/plugins/reelas-image-renamer/reelas-image-renamer.php' ] ).status === 0 );
+	// Several wp-env projects can run at once; use only the one that bind-mounts this plugin folder.
+	const cli = findCliContainer();
 	if ( ! cli ) {
 		throw new Error( 'wp-env is not running for Reelas Image Renamer). Run "npm run env:start" in the reelas-image-renamer folder first.' );
 	}

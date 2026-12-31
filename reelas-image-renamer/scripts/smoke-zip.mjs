@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findCliContainer } from './lib/wp-env.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const version = ( readFileSync( join( root, 'reelas-image-renamer.php' ), 'utf8' ).match( /^\s*\*\s*Version:\s*(\S+)/m ) || [] )[ 1 ];
@@ -37,11 +38,8 @@ function listZip( file ) {
 	return run( 'tar', [ '-tf', file ] ).out.split( /\r?\n/ ).filter( Boolean );
 }
 
-const container = () => {
-	const names = run( 'docker', [ 'ps', '--format', '{{.Names}}' ] ).out.split( /\r?\n/ );
-	// Several plugins share this machine's wp-env setup; use only the environment that has Reelas Image Renamer mounted.
-	return names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) && run( 'docker', [ 'exec', n, 'test', '-f', '/var/www/html/wp-content/plugins/reelas-image-renamer/reelas-image-renamer.php' ] ).status === 0 );
-};
+// Several wp-env projects can run at once; use only the one that bind-mounts this plugin folder.
+const container = () => findCliContainer();
 
 let cli = null;
 let exitCode = 0;

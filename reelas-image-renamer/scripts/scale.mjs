@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findCliContainer } from './lib/wp-env.mjs';
 
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
 const script = 'wp-content/plugins/reelas-image-renamer/tests/e2e/scale.php';
@@ -45,8 +46,7 @@ function cli( args ) {
 const php = ( ...rest ) => cli( [ 'eval-file', script, ...rest, '--user=admin' ] );
 
 function cliContainer() {
-	const names = spawnSync( 'docker', [ 'ps', '--format', '{{.Names}}' ], { encoding: 'utf8' } ).stdout.split( /\r?\n/ );
-	return names.find( ( n ) => /-cli-1$/.test( n ) && ! n.includes( 'tests-cli' ) );
+	return findCliContainer();
 }
 
 // Starts the worker, waits until it reports it is working, lets it run for a while, then kills it with
