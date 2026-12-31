@@ -116,7 +116,7 @@ try {
 	// --- both copies together ---
 	wp( 'plugin', 'activate', 'reelas-image-renamer' );
 	const both = check();
-	record( 'two copies active at once: no fatal error and only one loads', Boolean( both ) && both.loaded, JSON.stringify( both && both.active_reelas-image-renamer ) );
+	record( 'two copies active at once: no fatal error and only one loads', Boolean( both ) && both.loaded, JSON.stringify( both && both[ 'active_reelas-image-renamer' ] ) );
 } catch ( error ) {
 	record( 'smoke test completed without errors', false, String( error.message || error ) );
 } finally {

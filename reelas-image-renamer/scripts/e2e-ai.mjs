@@ -37,7 +37,7 @@ try {
 	// Several wp-env projects can run at once; use only the one that bind-mounts this plugin folder.
 	const cli = findCliContainer();
 	if ( ! cli ) {
-		throw new Error( 'wp-env is not running for Reelas Image Renamer). Run "npm run env:start" in the reelas-image-renamer folder first.' );
+		throw new Error( 'wp-env is not running for Reelas Image Renamer. Run "npm run env:start" in the reelas-image-renamer folder first.' );
 	}
 
 	const licenses = join( temp, 'licenses.json' );
