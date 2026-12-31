@@ -1,8 +1,8 @@
 {
-	"name": "renamekit-companion-api",
+	"name": "reelas-image-renamer-companion-api",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Companion API for RenameKit Pro: AI file-name and alt-text suggestions with a credit ledger.",
+	"description": "Companion API for Reelas Image Renamer Pro: AI file-name and alt-text suggestions with a credit ledger.",
 	"type": "module",
 	"license": "GPL-2.0-or-later",
 	"engines": {

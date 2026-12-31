@@ -1,0 +1,551 @@
+# Copyright (C) 2026 Reelas Technology Limited
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-30T23:11:46+00:00\n"
+"Project-Id-Version: Reelas Image Renamer 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/reelas-image-renamer\n"
+"X-Domain: reelas-image-renamer\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: reelas-image-renamer.php:3
+#: src/Admin/SettingsPage.php:54
+#: src/Admin/SettingsPage.php:55
+#: src/Admin/SettingsPage.php:189
+msgid "Reelas Image Renamer"
+msgstr ""
+
+#. Description of the plugin
+#: reelas-image-renamer.php:4
+msgid "Clean media file names on upload. Rename existing images safely, with links updated and undo. Find images missing alt text."
+msgstr ""
+
+#. Author of the plugin
+#: reelas-image-renamer.php:8
+msgid "Reelas Technology Limited"
+msgstr ""
+
+#: reelas-image-renamer.php:26
+msgid "Reelas Image Renamer is already active from another folder. Deactivate one of the two copies."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:39
+msgid "Network error. Please try again."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:59
+msgid "You cannot edit this image."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:69
+msgid "Marked as decorative."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:79
+msgid "Back in the missing list."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:87
+msgid "Type some alt text first."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:94
+msgid "Saved."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:161
+msgid "Images that need alt text"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:162
+msgid "Alt text describes an image for people who cannot see it and for search engines. Mark purely decorative images so they are not listed."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:167
+msgid "Show"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:169
+msgid "Missing alt text"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:170
+msgid "Marked decorative"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:172
+msgid "Uploaded in"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:174
+msgid "All dates"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:179
+#: src/Admin/AltTextReport.php:180
+msgid "Search file names"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:181
+msgid "Filter"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:185
+msgid "No images are marked decorative."
+msgstr ""
+
+#: src/Admin/AltTextReport.php:185
+msgid "Every image here has alt text. Nice work."
+msgstr ""
+
+#. translators: %d: number of images
+#: src/Admin/AltTextReport.php:195
+#, php-format
+msgid "%d image"
+msgid_plural "%d images"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/AltTextReport.php:204
+msgid "Image"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:205
+#: src/Admin/AltTextReport.php:219
+msgid "File"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:206
+#: src/Admin/AltTextReport.php:222
+#: src/Admin/SettingsPage.php:159
+msgid "Alt text"
+msgstr ""
+
+#: src/Admin/AltTextReport.php:207
+#: src/Admin/AltTextReport.php:231
+msgid "Actions"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:226
+#, php-format
+msgid "Alt text for %s"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:233
+#, php-format
+msgid "Move %s back to the missing list"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:233
+msgid "Needs alt text"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:235
+#, php-format
+msgid "Save alt text for %s"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:235
+msgid "Save"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:236
+#, php-format
+msgid "Mark %s as decorative"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/AltTextReport.php:236
+msgid "Decorative"
+msgstr ""
+
+#: src/Admin/AttachmentUi.php:42
+#: src/Admin/AttachmentUi.php:98
+msgid "File name"
+msgstr ""
+
+#. translators: %s: file extension
+#: src/Admin/AttachmentUi.php:49
+#, php-format
+msgid "Renames the file and updates the places that use it. The .%s ending stays. You can undo this."
+msgstr ""
+
+#: src/Admin/AttachmentUi.php:81
+msgid "Rename file"
+msgstr ""
+
+#. translators: %s: file extension
+#: src/Admin/AttachmentUi.php:105
+#, php-format
+msgid "Change the name and click Update. Links in your content are updated for you. The .%s ending stays. You can undo this under Media > Reelas Image Renamer."
+msgstr ""
+
+#: src/Admin/MediaColumn.php:34
+msgid "Filename quality"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:51
+msgid "Good"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:56
+msgid "Camera name"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:57
+msgid "Spaces or symbols"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:58
+msgid "Capital letters"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:59
+msgid "Very long"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/MediaColumn.php:70
+#, php-format
+msgid "Rename %s"
+msgstr ""
+
+#: src/Admin/MediaColumn.php:73
+msgid "Rename"
+msgstr ""
+
+#. translators: 1: number of files, 2: number of places updated
+#: src/Admin/Notices.php:72
+#, php-format
+msgid "File renamed. %1$d files were renamed and %2$d places that use them were updated. You can undo this under Media > Reelas Image Renamer > Log."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:112
+msgid "You do not have permission to do this."
+msgstr ""
+
+#. translators: 1: number of files, 2: number of places updated
+#: src/Admin/SettingsPage.php:123
+#, php-format
+msgid "Rename undone. %1$d files were restored and %2$d places were updated back."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:158
+#: src/Admin/SettingsPage.php:229
+msgid "Upload rules"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:160
+msgid "Log"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:190
+msgid "Reelas Image Renamer sections"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:230
+msgid "These rules clean the name of every new upload. Existing files are not changed."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:235
+msgid "Clean file names on upload"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:239
+msgid "Lowercase, transliterate to ASCII, use hyphens and limit the length."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:244
+msgid "Strip camera prefixes"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:248
+msgid "Remove prefixes such as IMG_ from the start of names."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:251
+msgid "Prefixes (comma separated)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:257
+msgid "Name pattern (optional)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:260
+msgid "Tokens: {site}, {post_title}, {date}, {original}. Leave empty to keep the cleaned original name. Unknown tokens are ignored."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:264
+msgid "Maximum length"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:268
+msgid "Keep the undo log for"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:271
+msgid "days"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:272
+msgid "After this time a rename can no longer be undone from the log."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:276
+msgid "When the plugin is deleted"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:280
+msgid "Also delete the settings and the rename log."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:296
+msgid "Rename log"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:297
+msgid "Every rename is recorded here. Undo puts the files and the links back. Edits you made to your content afterwards are kept."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:299
+msgid "No renames yet."
+msgstr ""
+
+#: src/Admin/SettingsPage.php:307
+#: src/Admin/SettingsPage.php:319
+msgid "Date (UTC)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:308
+#: src/Admin/SettingsPage.php:320
+msgid "Media item"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:309
+#: src/Admin/SettingsPage.php:328
+msgid "Old name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:310
+#: src/Admin/SettingsPage.php:329
+msgid "New name"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:311
+#: src/Admin/SettingsPage.php:330
+msgid "Places updated"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:312
+#: src/Admin/SettingsPage.php:331
+msgid "Status"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:313
+#: src/Admin/SettingsPage.php:332
+#: src/Admin/SettingsPage.php:338
+msgid "Undo"
+msgstr ""
+
+#. translators: %s: file name
+#: src/Admin/SettingsPage.php:357
+#, php-format
+msgid "Undo the rename of %s"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:369
+msgid "Renamed"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:375
+msgid "In progress"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:375
+msgid "Unfinished (will be completed automatically)"
+msgstr ""
+
+#: src/Admin/SettingsPage.php:378
+msgid "Undone"
+msgstr ""
+
+#: src/Rename/FileMover.php:33
+msgid "This site needs FTP or SSH credentials to change files, which Reelas Image Renamer does not support. Nothing was changed."
+msgstr ""
+
+#: src/Rename/FileMover.php:37
+msgid "WordPress could not get access to the file system. Nothing was changed."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Rename/FileMover.php:56
+#, php-format
+msgid "Could not rename %s. Everything was put back."
+msgstr ""
+
+#: src/Rename/OffloadDetector.php:69
+msgid "a media offload or CDN plugin"
+msgstr ""
+
+#: src/Rename/RenameService.php:117
+msgid "That is not a media library file."
+msgstr ""
+
+#. translators: %s: name of the offload plugin
+#: src/Rename/RenameService.php:123
+#, php-format
+msgid "Renaming is turned off because media is offloaded by %s. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:134
+msgid "This attachment has no file."
+msgstr ""
+
+#: src/Rename/RenameService.php:139
+msgid "The file could not be found on disk, or it is outside the uploads folder. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:143
+msgid "This file is outside the uploads folder, so Reelas Image Renamer will not rename it. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:163
+msgid "Please enter a file name using letters or numbers."
+msgstr ""
+
+#: src/Rename/RenameService.php:166
+msgid "The file already has that name."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Rename/RenameService.php:186
+#, php-format
+msgid "Left as it is (name does not match): %s"
+msgstr ""
+
+#: src/Rename/RenameService.php:193
+msgid "The main file name could not be matched. Nothing was changed."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Rename/RenameService.php:199
+#, php-format
+msgid "A file named %s already exists. Choose a different name. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:203
+msgid "The file could not be found on disk. Nothing was changed."
+msgstr ""
+
+#. translators: %s: file name
+#: src/Rename/RenameService.php:206
+#, php-format
+msgid "Not found on disk, only its record was renamed: %s"
+msgstr ""
+
+#: src/Rename/RenameService.php:218
+msgid "Another media item already uses that file name. Choose a different name. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:222
+msgid "The uploads folder is not writable. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:230
+msgid "Some stored data could not be read safely and will be left unchanged."
+msgstr ""
+
+#: src/Rename/RenameService.php:236
+msgid "Content on this site already refers to a file with that name. Choose a different name. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:263
+msgid "This file is already being renamed. Try again in a moment."
+msgstr ""
+
+#: src/Rename/RenameService.php:283
+msgid "That log entry no longer exists. It may have expired."
+msgstr ""
+
+#: src/Rename/RenameService.php:286
+msgid "This rename did not finish. It will be completed automatically; then it can be undone."
+msgstr ""
+
+#: src/Rename/RenameService.php:289
+msgid "This rename was already undone."
+msgstr ""
+
+#: src/Rename/RenameService.php:294
+msgid "The media item no longer exists, so the rename cannot be undone."
+msgstr ""
+
+#. translators: %s: name of the offload plugin
+#: src/Rename/RenameService.php:300
+#, php-format
+msgid "Undo is turned off because media is offloaded by %s."
+msgstr ""
+
+#: src/Rename/RenameService.php:306
+msgid "The log entry is damaged and cannot be undone."
+msgstr ""
+
+#: src/Rename/RenameService.php:315
+msgid "This file was changed after the rename, so it cannot be undone automatically."
+msgstr ""
+
+#: src/Rename/RenameService.php:321
+msgid "The renamed file is missing, so the rename cannot be undone."
+msgstr ""
+
+#: src/Rename/RenameService.php:324
+msgid "A file with the original name exists again, so the rename cannot be undone."
+msgstr ""
+
+#: src/Rename/RenameService.php:329
+msgid "This file is busy. Try again in a moment."
+msgstr ""
+
+#: src/Rename/RenameService.php:374
+msgid "The rename could not be recorded, so nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:408
+msgid "Something went wrong, so everything was put back. Nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:482
+msgid "Something went wrong, so nothing was changed."
+msgstr ""
+
+#: src/Rename/RenameService.php:553
+msgid "That rename is not waiting to be finished."
+msgstr ""
+
+#: src/Rename/RenameService.php:559
+msgid "The media item no longer exists."
+msgstr ""
+
+#: src/Rename/RenameService.php:563
+msgid "This file is being renamed right now. Try again in a moment."
+msgstr ""
+
+#: src/Rename/RenameService.php:583
+msgid "The log entry is damaged and cannot be finished."
+msgstr ""
+
+#: src/Rename/RenameService.php:632
+msgid "The unfinished rename could not be completed yet. It will be tried again."
+msgstr ""

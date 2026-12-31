@@ -1,6 +1,6 @@
-# RenameKit companion API
+# Reelas Image Renamer companion API
 
-The service behind RenameKit Pro's AI suggestions. It checks a licence, counts credits and asks a vision model for
+The service behind Reelas Image Renamer Pro's AI suggestions. It checks a licence, counts credits and asks a vision model for
 three file names and an alt text. It does not store images.
 
 Needs Node 24 (runs the TypeScript files directly; no build step, no runtime dependencies).

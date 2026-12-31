@@ -1,0 +1,18 @@
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+	level: 6
+	paths:
+		- reelas-image-renamer.php
+		- uninstall.php
+		- src
+		- premium
+	scanFiles:
+		- tests/phpstan-bootstrap.php
+		- vendor/woocommerce/action-scheduler/functions.php
+	treatPhpDocTypesAsCertain: false
+	ignoreErrors:
+		# WP-CLI is only present when running under wp-cli; its classes are not part of the WordPress stubs.
+		- '#unknown class WP_CLI#'
+		- '#Function WP_CLI\\Utils\\format_items not found#'

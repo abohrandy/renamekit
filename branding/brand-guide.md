@@ -1,4 +1,4 @@
-# RenameKit — brand kit
+# Reelas Image Renamer — brand kit
 Publisher: Reelas Technologies  
 Product category: MEDIA LIBRARY  
 Tagline: **Clean filenames. Easy undo.**
